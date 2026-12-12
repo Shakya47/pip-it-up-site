@@ -29,3 +29,7 @@ specs_tickets/
 .vscode/
 test-results/
 playwright-report/
+
+# launch video project (local only)
+video/
+.claude/launch.json

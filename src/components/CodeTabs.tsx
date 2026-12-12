@@ -18,6 +18,26 @@ export function App() {
 }`,
   },
   {
+    name: 'Electron',
+    active: true,
+    language: 'typescript',
+    code: `// main.ts — register once on your BrowserWindow
+import { registerPipItUpWindowHandler } from '@pip-it-up/core/electron';
+
+registerPipItUpWindowHandler(mainWindow.webContents, {
+  backgroundColor: '#09090b',
+});
+
+// renderer.tsx — same <PipWrapper>, floats over fullscreen Spaces
+<PipWrapper
+  layout="fluid"
+  matchOriginSize
+  electron={{ dragHeader: true, dragHeaderTitle: 'Agent Chat' }}
+>
+  <ChatPanel />
+</PipWrapper>`,
+  },
+  {
     name: 'Vue',
     active: false,
     language: 'vue',
