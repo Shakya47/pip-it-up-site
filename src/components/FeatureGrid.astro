@@ -13,12 +13,27 @@ interface Feature {
 
 const features: Feature[] = [
   {
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-    title: 'Tested in Real Browsers',
-    description: 'An end-to-end suite runs on Chrome, Firefox, WebKit, real Safari and Next.js SSR. Bugs it found are fixed in 0.3.0.',
-    colorClasses: 'bg-[var(--note-green-bg)] border-[var(--note-green-line)] text-[var(--note-green-ink)] hover:bg-[var(--note-green-hover)]',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25"/></svg>`,
+    title: 'Electron Desktop Engine',
+    description: 'Works around Electron #39633 automatically via `@pip-it-up/core/electron`: always-on-top popups, macOS fullscreen panels, and a frameless drag header.',
+    colorClasses: 'bg-[var(--note-blue-bg)] border-[var(--note-blue-line)] text-[var(--note-blue-ink)] hover:bg-[var(--note-blue-hover)]',
+    rotation: 'rotate-[-1.5deg]',
+    isNew: true,
+  },
+  {
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"/></svg>`,
+    title: 'Fonts, Shadow DOM & Themes',
+    description: 'Syncs `document.fonts`, `ShadowRoot.adoptedStyleSheets`, `data-pip-theme`, `portalContainer`, and `getCoalescedEvents()` for canvases like tldraw.',
+    colorClasses: 'bg-[var(--note-purple-bg)] border-[var(--note-purple-line)] text-[var(--note-purple-ink)] hover:bg-[var(--note-purple-hover)]',
     rotation: 'rotate-[1.5deg]',
     isNew: true,
+  },
+  {
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+    title: 'Tested in Real Browsers',
+    description: 'An end-to-end suite runs on Chrome, Firefox, WebKit, real Safari and Next.js SSR, plus real-world stress tests in Electron and tldraw.',
+    colorClasses: 'bg-[var(--note-green-bg)] border-[var(--note-green-line)] text-[var(--note-green-ink)] hover:bg-[var(--note-green-hover)]',
+    rotation: 'rotate-[1.5deg]',
   },
   {
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`,
@@ -26,7 +41,6 @@ const features: Feature[] = [
     description: '`open()` rejects when a browser refuses, with typed `ERR_*` codes. Cancel a pending open and it aborts cleanly.',
     colorClasses: 'bg-[var(--note-pink-bg)] border-[var(--note-pink-line)] text-[var(--note-pink-ink)] hover:bg-[var(--note-pink-hover)]',
     rotation: 'rotate-[-1.5deg]',
-    isNew: true,
   },
   {
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><path d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>`,

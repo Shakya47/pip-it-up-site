@@ -1,8 +1,9 @@
 ---
 // Browser Support - Styled as a typewriter sheet taped down with blue Washi tape
 const browsers = [
-  { name: 'Chrome / Edge', version: '116+', supported: true },
-  { name: 'Firefox', version: '151+', supported: true },
+  { name: 'Chrome / Edge', version: '116+', supported: true, badge: 'Document PiP' },
+  { name: 'Electron (macOS, Win, Linux)', version: 'Any (via @pip-it-up/core/electron)', supported: true, badge: 'Electron PiP' },
+  { name: 'Firefox', version: '151+', supported: true, badge: 'Document PiP' },
   { name: 'Safari (macOS, iOS)', version: 'Video PiP only', supported: false, note: 'Video PiP fallback' },
   { name: 'Mobile Chrome / Firefox', version: 'Varies', supported: false, note: 'Video PiP fallback' },
 ];
@@ -43,7 +44,7 @@ const browsers = [
               <td class="py-4">
                 {browser.supported ? (
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border border-emerald-600 bg-[var(--note-green-bg)] text-[var(--note-green-ink)] text-xs font-bold font-sans">
-                    ✓ Document PiP
+                    ✓ {browser.badge}
                   </span>
                 ) : (
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border border-[var(--note-yellow-line)] bg-[var(--note-yellow-bg)] text-[var(--note-yellow-ink)] text-xs font-bold font-sans">

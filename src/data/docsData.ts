@@ -103,6 +103,36 @@ document.getElementById('btn-open').addEventListener('click', () => {
         `
       },
       {
+        id: 'upgrading-0-4-0',
+        title: 'Upgrading to 0.4.0',
+        keywords: ['upgrade', 'migration', '0.4.0', 'changelog', 'electron', '39633', 'fluid', 'matchOriginSize', 'fonts', 'shadow dom', 'portalContainer', 'useInheritedTheme', 'autoOpenOnWindowBlur'],
+        summary: 'What is new in 0.4.0: Electron desktop engine (#39633 workaround), macOS fullscreen panels, fluid layouts, font & Shadow DOM sync, and React portalContext.',
+        content: `
+          <p>
+            0.4.0 brings first-class <strong>Electron desktop support</strong> (working around
+            <a href="https://github.com/electron/electron/issues/39633" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline">electron/electron#39633</a>),
+            plus real-world DOM, font, Shadow DOM, and React portal improvements discovered while stress-testing on T3 Code and tldraw.
+          </p>
+
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.4.0 @pip-it-up/react@^0.4.0</code></pre>
+
+          <h3>Highlights</h3>
+          <ul>
+            <li><strong>Electron engine (<code>@pip-it-up/core/electron</code>):</strong> With <code>transport: 'auto'</code> (default), Electron uses an always-on-top <code>about:blank</code> popup transport (<code>electron-window</code>) with a frameless drag header. On macOS, it configures <code>type: 'panel'</code>, <code>setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })</code>, and <code>setAlwaysOnTop(true, 'screen-saver')</code> so PiP floats over fullscreen Spaces. See the <a href="#electron-recipe" class="text-[var(--color-accent-dark)] hover:underline">Electron Integration</a> recipe.</li>
+            <li><strong>Fluid panel layouts:</strong> New <code>layout: 'fluid' | 'fit-content'</code>, <code>matchOriginSize</code>, and <code>maxScreenRatio</code> (default <code>0.85</code>) options keep scrollable chat, terminal, and canvas panels sized cleanly without resize jitter.</li>
+            <li><strong>Fonts, Shadow DOM &amp; pointer fidelity:</strong> Mirrors programmatic <code>document.fonts</code> (<code>FontFaceSet</code>) entries live, migrates open <code>ShadowRoot.adoptedStyleSheets</code> across realms, and preserves <code>getCoalescedEvents()</code> on bridged <code>pointermove</code> events for high-fidelity canvases like tldraw.</li>
+            <li><strong>React portal context &amp; wrapper DX:</strong> <code>usePipContext()</code> now exposes <code>pipWindow</code>, <code>pipDocument</code>, and <code>portalContainer</code> (for Radix UI / Base UI / Floating UI portals). <code>&lt;PipWrapper&gt;</code> adds <code>className</code>, <code>style</code>, <code>originClassName</code>, and <code>originStyle</code>.</li>
+            <li><strong>Universal theme awareness:</strong> <code>detectInheritedTheme()</code> in core and <code>useInheritedTheme()</code> in React keep <code>data-pip-theme="light" | "dark"</code> synced on both the origin and PiP roots.</li>
+            <li><strong>Auto-PiP on window blur:</strong> <code>useAutoPip</code> now accepts <code>autoOpenOnWindowBlur</code>.</li>
+          </ul>
+
+          <h3>Behaviour change in Electron</h3>
+          <div class="alert alert-info">
+            With no <code>transport</code> set (or <code>transport: 'auto'</code>), <code>createPip()</code> now detects Electron and opens via <code>electron-window</code> instead of Electron's blank Document PiP window. Set <code>transport: 'document-pip'</code> to keep the previous behaviour.
+          </div>
+        `
+      },
+      {
         id: 'upgrading-0-3-0',
         title: 'Upgrading to 0.3.0',
         keywords: ['upgrade', 'migration', 'breaking changes', '0.3.0', 'changelog', 'behaviour change', 'open rejects', 'catch', 'errors', 'abort', 'isSupported', 'e2e'],
@@ -269,6 +299,11 @@ document.getElementById('btn-open').addEventListener('click', () => {
               <tr><td><code>disableVideoPip</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Turn off the automatic native video PiP fallback.</td></tr>
               <tr><td><code>preferInitialWindowPlacement</code></td><td><code>boolean</code></td><td>—</td><td>Ask the browser to open at its default position instead of where the last window was.</td></tr>
               <tr><td><code>disallowReturnToOpener</code></td><td><code>boolean</code></td><td>—</td><td>Hide the browser's "back to tab" button in the window frame.</td></tr>
+              <tr><td><code>transport</code></td><td><code>'auto' | 'document-pip' | 'electron-window'</code></td><td><code>'auto'</code></td><td>Window transport. <code>'auto'</code> uses native Document PiP in browsers and <code>'electron-window'</code> in Electron (working around #39633).</td></tr>
+              <tr><td><code>layout</code></td><td><code>'fit-content' | 'fluid'</code></td><td><code>'fit-content'</code></td><td><code>'fluid'</code> stretches scrollable panels (chat, terminals, canvases) to <code>100vh</code>/<code>100%</code> without auto-resize jitter.</td></tr>
+              <tr><td><code>matchOriginSize</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Match the docked element's aspect ratio and dimensions (clamped by <code>maxScreenRatio</code>) when opening without explicit <code>width</code>/<code>height</code>.</td></tr>
+              <tr><td><code>maxScreenRatio</code></td><td><code>number</code></td><td><code>0.85</code></td><td>Maximum fraction of screen width/height when sizing automatically.</td></tr>
+              <tr><td><code>electron</code></td><td><code>{ dragHeader?, dragHeaderTitle? }</code></td><td>—</td><td>Customize the frameless draggable title bar shown in Electron PiP windows.</td></tr>
             </tbody>
           </table>
 
@@ -798,6 +833,8 @@ pip.registerTeardown(() =&gt; home().appendChild(contentEl));</code></pre>
               <tr><td><code>placeholder</code></td><td><code>ReactNode</code></td><td>"📺 In PiP" + Restore button</td><td>Shown in the page while the content is in PiP.</td></tr>
               <tr><td><code>placeholderClassName</code></td><td><code>string</code></td><td>—</td><td>Class for the placeholder's wrapper.</td></tr>
               <tr><td><code>id</code></td><td><code>string</code></td><td>—</td><td>Registers the instance so a remote <code>&lt;PipTrigger pipId&gt;</code> can control it.</td></tr>
+              <tr><td><code>className</code> / <code>style</code></td><td><code>string</code> / <code>CSSProperties</code></td><td>—</td><td>Applied to the moving content container (preserved when docked and inside PiP).</td></tr>
+              <tr><td><code>originClassName</code> / <code>originStyle</code></td><td><code>string</code> / <code>CSSProperties</code></td><td>—</td><td>Applied to the origin container that stays on the page.</td></tr>
               <tr><td><code>onError</code></td><td><code>(err) =&gt; void</code></td><td>—</td><td>Called when opening fails. When set, the wrapper and its triggers don't log their own warning.</td></tr>
               <tr><td><code>ref</code></td><td><code>Ref&lt;HTMLElement&gt;</code></td><td>—</td><td>Receives the origin element.</td></tr>
             </tbody>
@@ -902,7 +939,10 @@ return (
           <p><code>&lt;PipWrapper&gt;</code> uses a portal instead and has none of these differences.</p>
 
           <h3>usePipContext()</h3>
-          <p>Inside a <code>&lt;PipWrapper&gt;</code> or a hosted widget, returns <code>{ instance, state, isInsidePip }</code>: the core instance, <code>{ isOpen, isSupported, pipWindow }</code>, and <code>true</code> while this instance is open (with Document PiP the content renders in the PiP window). Throws outside a wrapper.</p>
+          <p>Inside a <code>&lt;PipWrapper&gt;</code> or a hosted widget, returns <code>{ instance, state, isInsidePip, pipWindow, pipDocument, portalContainer }</code>: the core instance, <code>{ isOpen, isSupported, pipWindow }</code>, <code>true</code> while open, and the active <code>pipWindow</code> / <code>pipDocument</code> / <code>portalContainer</code> (pass <code>portalContainer</code> to Radix UI, Base UI, or Floating UI portals so dropdowns and popovers render inside the floating window). Throws outside a wrapper.</p>
+
+          <h3>useInheritedTheme()</h3>
+          <p>Reactively returns <code>'light' | 'dark'</code> detected from the host background luminance, <code>.dark</code> / <code>data-theme</code> classes, and OS preference, synchronized via <code>MutationObserver</code> and SSR-safe.</p>
 
           <h3>useIsPipSupported()</h3>
           <pre class="code-block font-mono text-xs p-4 mb-6"><code>const isSupported = useIsPipSupported();</code></pre>
@@ -1410,6 +1450,78 @@ useEffect(() => {
     pipWin.document.head.appendChild(link);
   }
 }, [isInsidePip]);</code></pre>
+        `
+      },
+      {
+        id: 'electron-recipe',
+        title: 'Electron Integration',
+        keywords: ['electron', 'desktop', '39633', 'browserwindow', 'setwindowopenhandler', 'macos', 'fullscreen', 'panel', 'portalcontainer', 'radix', 'base ui'],
+        summary: 'Always-on-top floating PiP windows in Electron (including macOS fullscreen Spaces) using @pip-it-up/core/electron.',
+        content: `
+          <p>
+            Electron's built-in Document Picture-in-Picture window opens blank
+            (<a href="https://github.com/electron/electron/issues/39633" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline">electron/electron#39633</a>).
+            With <code>transport: 'auto'</code> (the default in 0.4.0), <code>pip-it-up</code> detects Electron and uses an
+            <code>about:blank</code> floating popup (<code>electron-window</code>) with live style/font syncing, a frameless drag header, and zero-remount DOM teleporting.
+          </p>
+
+          <h3>1. Main process (<code>@pip-it-up/core/electron</code>)</h3>
+          <p>Register the handler once on your <code>BrowserWindow</code>'s <code>webContents</code>:</p>
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { registerPipItUpWindowHandler } from '@pip-it-up/core/electron';
+
+registerPipItUpWindowHandler(mainWindow.webContents, {
+  backgroundColor: '#09090b', // optional: avoids white flash in dark-mode apps
+});</code></pre>
+          <p>
+            On macOS, <code>pip-it-up</code> automatically creates the popup with <code>type: 'panel'</code> and calls
+            <code>setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })</code> and
+            <code>setAlwaysOnTop(true, 'screen-saver')</code> before revealing it via <code>showInactive()</code> — keeping the PiP window pinned above native macOS fullscreen apps without triggering Space jumps.
+          </p>
+
+          <h4>Composing with an existing <code>setWindowOpenHandler</code></h4>
+          <p>If your app already intercepts popups (for example, opening external links with <code>shell.openExternal</code>), compose the two helpers instead:</p>
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import {
+  attachPipItUpWindowHooks,
+  handlePipItUpWindowOpen,
+  isPipItUpPopup,
+} from '@pip-it-up/core/electron';
+
+const pipElectronOpts = { backgroundColor: '#09090b', deferShow: true };
+attachPipItUpWindowHooks(mainWindow.webContents, pipElectronOpts);
+
+mainWindow.webContents.setWindowOpenHandler((details) => {
+  const pipResult = handlePipItUpWindowOpen(details, pipElectronOpts);
+  if (pipResult) return pipResult;
+  // ...your existing external link / popup policy
+  return { action: 'deny' };
+});</code></pre>
+
+          <h3>2. Renderer (<code>@pip-it-up/react</code>)</h3>
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { PipWrapper, usePipContext } from '@pip-it-up/react';
+
+export function FloatingPanel({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;PipWrapper
+      id="agent-chat"
+      layout="fluid"
+      matchOriginSize
+      copyStyles="sync"
+      originClassName="h-full w-full"
+      className="h-full w-full"
+      electron={{ dragHeader: true, dragHeaderTitle: 'Agent Chat' }}
+    &gt;
+      {children}
+    &lt;/PipWrapper&gt;
+  );
+}</code></pre>
+
+          <h4>Portals (Radix UI / Base UI / Floating UI)</h4>
+          <p>Pass <code>portalContainer</code> from <code>usePipContext()</code> to your UI library's portal provider so popovers, dropdowns, and tooltips render inside the floating Electron window instead of the main window:</p>
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>const { portalContainer } = usePipContext();
+
+&lt;Popover.Portal container={portalContainer}&gt;
+  ...
+&lt;/Popover.Portal&gt;</code></pre>
         `
       }
     ]

@@ -13,22 +13,25 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe('landing page', () => {
-  test('renders every section with the 0.3.0 content and a clean console', async ({ page }) => {
+  test('renders every section with the 0.4.0 content and a clean console', async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto('/');
     await expect(page).toHaveTitle(/pip-it-up/);
-    await expect(page.locator('header.fixed')).toContainText('v0.3.0');
+    await expect(page.locator('header.fixed')).toContainText('v0.4.0');
 
     for (const id of ['hero', 'features', 'browser-support', 'comparison', 'roadmap']) {
       await expect(page.locator(`section#${id}`), id).toBeAttached();
     }
 
     const features = page.locator('#features');
+    await expect(features).toContainText('Electron Desktop Engine');
+    await expect(features).toContainText('Fonts, Shadow DOM & Themes');
     await expect(features).toContainText('Tested in Real Browsers');
     await expect(features).toContainText('Honest Errors');
     await expect(features).toContainText('Route-Persistent PiP');
 
     const support = page.locator('#browser-support');
+    await expect(support).toContainText('Electron PiP');
     await expect(support).toContainText('151+');
     await expect(support).toContainText('Video PiP');
 
@@ -83,8 +86,10 @@ test.describe('docs', () => {
     expect(errors).toEqual([]);
   });
 
-  test('new 0.3.0 sections exist and deep-link by hash', async ({ page }) => {
+  test('new 0.3.0 and 0.4.0 sections exist and deep-link by hash', async ({ page }) => {
     for (const [hash, text] of [
+      ['upgrading-0-4-0', 'electron/electron#39633'],
+      ['electron-recipe', 'registerPipItUpWindowHandler'],
       ['upgrading-0-3-0', 'open() now rejects'],
       ['errors-reference', 'ERR_OPEN_ABORTED'],
       ['native-video-pip', 'webkitSetPresentationMode'],

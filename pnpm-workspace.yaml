@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - '@pip-it-up/core@0.4.0'
+  - '@pip-it-up/react@0.4.0'

@@ -21,11 +21,11 @@ importers:
         specifier: ^4.7.0
         version: 4.7.0(monaco-editor@0.55.1)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@pip-it-up/core':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.0
+        version: 0.4.0
       '@pip-it-up/react':
-        specifier: ^0.3.0
-        version: 0.3.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.4.0
+        version: 0.4.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@tailwindcss/vite':
         specifier: ^4.3.0
         version: 4.3.0(vite@7.3.3(@types/node@24.12.4)(jiti@2.7.0)(lightningcss@1.32.0))
@@ -557,12 +557,12 @@ packages:
   '@oslojs/encoding@1.1.0':
     resolution: {integrity: sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ==}
 
-  '@pip-it-up/core@0.3.0':
-    resolution: {integrity: sha512-GfyJfuxV9qasqxh/UArgyMa6QZx4Y92VnxsADUrc2ZvEpVbMZaL9RalF4zBFD+G1VwxF8h3ptWxLm7ZCsuqdSQ==}
+  '@pip-it-up/core@0.4.0':
+    resolution: {integrity: sha512-bpvYhBmJpSn4lG6W/qFQZdtZBkCfsybl/eGnlmXxJqdMrmhPtYxGJWBACh/gwVJxnvmMgeAJ70trzuL/JInqVw==}
     engines: {node: '>=20'}
 
-  '@pip-it-up/react@0.3.0':
-    resolution: {integrity: sha512-9RLPX9BUPOhA9vqVXVrJ8jmNAdPdFFbJ78vXo0lzBapbPml4b+Qap+oJzKd+S937cJodezD/ZwgQIxlsnq55EQ==}
+  '@pip-it-up/react@0.4.0':
+    resolution: {integrity: sha512-EnA4NaFMGVXgBR0eCMVBZE0WsSV8+/3bXmyJJ5hBEwoAVou0axrywR94eSy8s9slKfHFR8m68Eq3Z/PErr+K5g==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18'
@@ -2822,11 +2822,11 @@ snapshots:
 
   '@oslojs/encoding@1.1.0': {}
 
-  '@pip-it-up/core@0.3.0': {}
+  '@pip-it-up/core@0.4.0': {}
 
-  '@pip-it-up/react@0.3.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+  '@pip-it-up/react@0.4.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
-      '@pip-it-up/core': 0.3.0
+      '@pip-it-up/core': 0.4.0
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
 
