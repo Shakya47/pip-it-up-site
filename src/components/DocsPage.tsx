@@ -1,9 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Search, Hash, Menu, X, ChevronDown } from 'lucide-react';
-import { docsData, type DocSection, type DocCategory } from '../data/docsData';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Search, Menu, X, ChevronDown } from 'lucide-react';
+import { docsData, type DocSection } from '../data/docsData';
 
-const COPY_ICON = '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>';
-const CHECK_ICON = '<svg class="w-3.5 h-3.5 text-[var(--color-emerald)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>';
+const sections = docsData.flatMap((category) => category.sections);
 
 const decodeEntities = (text: string) =>
   text
@@ -13,6 +12,10 @@ const decodeEntities = (text: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&');
 
+const searchText = new Map(sections.map(({ id, content }) =>
+  [id, decodeEntities(content).replace(/\s+/g, ' ').toLowerCase()]
+));
+
 /**
  * Adds heading ids and copy buttons to the section HTML as a string, before React renders it.
  * Doing this by mutating the DOM after render does not stick: React owns the
@@ -20,82 +23,104 @@ const decodeEntities = (text: string) =>
  */
 function prepareContent(sectionId: string, html: string) {
   const headings: { id: string; text: string; tag: string }[] = [];
-  let i = 0;
-  const withIds = html.replace(/<(h[34])>([\s\S]*?)<\/\1>/g, (_m, tag: string, inner: string) => {
-    const id = `heading-${sectionId}-${i++}`;
+  const usedIds = new Set<string>();
+  const withIds = html.replace(/<(h[34])>([\s\S]*?)<\/\1>/g, (_match, tag: string, inner: string) => {
+    const slug = decodeEntities(inner).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const base = `heading-${sectionId}--${slug}`;
+    let id = base;
+    for (let suffix = 2; usedIds.has(id); suffix++) id = `${base}-${suffix}`;
+    usedIds.add(id);
     headings.push({ id, text: decodeEntities(inner), tag });
-    return `<${tag} id="${id}" class="scroll-mt-20">${inner}</${tag}>`;
+    const level = tag === 'h3' ? 'h2' : 'h3';
+    return `<${level} id="${id}">${inner}</${level}>`;
   });
   const withCopy = withIds.replace(
-    /<pre class="code-block([^"]*)">([\s\S]*?)<\/pre>/g,
-    (_m, cls: string, inner: string) =>
-      `<pre class="code-block relative group${cls}">${inner}<div class="copy-btn-wrapper absolute top-2 right-2 md:top-3 md:right-3 max-md:opacity-100 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10"><button type="button" data-copy aria-label="Copy code" class="p-1.5 rounded bg-[var(--color-bg-elevated)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors cursor-pointer">${COPY_ICON}</button></div></pre>`
+    /<pre class="code-block[^"]*"(?: data-label="([^"]+)")?>([\s\S]*?)<\/pre>/g,
+    (_match, label: string | undefined, inner: string) =>
+      `<div class="docs-snippet"><div class="docs-snippet-bar"><span>${label ?? 'Code'}</span><button type="button" data-copy aria-live="polite">Copy code</button></div><pre class="code-block" tabindex="0" aria-label="${label ?? 'Code example'}">${inner}</pre></div>`
   );
-  const withTables = withCopy.replace(/<table>[\s\S]*?<\/table>/g, (t) => `<div class="table-scroll">${t}</div>`);
+  const withTables = withCopy.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+    const labels = Array.from(table.matchAll(/<th>(.*?)<\/th>/g), ([, label]) =>
+      label.replace(/<[^>]+>/g, '')
+    );
+    const rows = table.replace(/<tr>[\s\S]*?<\/tr>/g, (row) => {
+      let column = 0;
+      return row.replace(/<td>/g, () => `<td data-label="${labels[column++]}">`);
+    });
+    const roles: Record<string, string> = {
+      table: 'table', thead: 'rowgroup', tbody: 'rowgroup', tr: 'row', th: 'columnheader', td: 'cell',
+    };
+    const accessibleRows = rows.replace(/<(table|thead|tbody|tr|th|td)\b/g,
+      (_, tag: string) => `<${tag} role="${roles[tag]}"`);
+    return `<div class="table-scroll">${accessibleRows}</div>`;
+  });
   return { html: withTables, headings };
 }
 
 export default function DocsPage() {
   const [mounted, setMounted] = useState(false);
-  const [activeSectionId, setActiveSectionId] = useState('introduction');
+  const [hash, setHash] = useState('');
+  const legacyHeading = hash.includes('--') ? null : hash.match(/^heading-(.+)-(\d+)$/);
+  const sectionId = hash.startsWith('heading-') && hash.includes('--')
+    ? hash.slice('heading-'.length).split('--')[0]
+    : legacyHeading?.[1] ?? hash;
+  const activeSectionId = sections.find((section) => section.id === sectionId)?.id ?? sections[0].id;
   const [searchQuery, setSearchQuery] = useState('');
   // Below md the sidebar is a full-screen drawer instead of a block stacked above the content.
   const [menuOpen, setMenuOpen] = useState(false);
+  const pickerRef = useRef<HTMLButtonElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   
-  // Find active section object
-  let activeSection: DocSection | null = null;
-  for (const cat of docsData) {
-    const sec = cat.sections.find((s) => s.id === activeSectionId);
-    if (sec) {
-      activeSection = sec;
-      break;
-    }
-  }
-
-  // Fallback to first section if not found
-  if (!activeSection) {
-    activeSection = docsData[0].sections[0];
-  }
+  const activeIndex = sections.findIndex((section) => section.id === activeSectionId);
+  const activeSection = sections[activeIndex];
+  const activeCategory = docsData.find((category) => category.sections.includes(activeSection));
+  const previousSection = sections[activeIndex - 1];
+  const nextSection = sections[activeIndex + 1];
 
   useEffect(() => {
+    const syncHash = () => setHash(window.location.hash.slice(1));
+    syncHash();
     setMounted(true);
-    
-    // Sync hash on load
-    const hash = window.location.hash.replace('#', '');
-    if (hash) {
-      const sectionExists = docsData.some((cat) => 
-        cat.sections.some((sec) => sec.id === hash)
-      );
-      if (sectionExists) {
-        setActiveSectionId(hash);
-      }
-    }
-
-    const handleHashChange = () => {
-      const newHash = window.location.hash.replace('#', '');
-      if (newHash) {
-        setActiveSectionId(newHash);
-      }
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
   }, []);
 
   const { html: contentHtml, headings } = useMemo(
-    () => prepareContent(activeSection!.id, activeSection!.content),
+    () => prepareContent(activeSection.id, activeSection.content),
     [activeSection]
   );
 
-  // Event delegation: the buttons live inside the dangerouslySetInnerHTML string.
-  const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  useEffect(() => {
+    if (!mounted) return;
+    document.title = `${activeSection.title} — pip-it-up Documentation`;
+    const target = headings.find((heading) => heading.id === hash)
+      ?? (legacyHeading ? headings[Number(legacyHeading[2])] : undefined);
+    const frame = requestAnimationFrame(() => {
+      if (target) {
+        document.getElementById(target.id)?.scrollIntoView({ behavior: 'instant' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [mounted, headings, hash]);
+
+  // Event delegation handles the buttons generated inside the section HTML.
+  const handleContentClick = async (e: React.MouseEvent<HTMLDivElement>) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-copy]');
-    if (!button) return;
-    const text = button.closest('pre')?.querySelector('code')?.textContent || '';
-    navigator.clipboard?.writeText(text).catch(() => {});
-    button.innerHTML = CHECK_ICON;
+    const code = button?.closest('.docs-snippet')?.querySelector('code');
+    if (!button || !code || button.dataset.copy === 'pending') return;
+    button.dataset.copy = 'pending';
+    try {
+      await navigator.clipboard.writeText(code.textContent ?? '');
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Copy failed';
+    }
     setTimeout(() => {
-      button.innerHTML = COPY_ICON;
+      button.textContent = 'Copy code';
+      button.dataset.copy = '';
     }, 1500);
   };
 
@@ -107,38 +132,68 @@ export default function DocsPage() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Lock page scroll behind the mobile drawer and let Escape close it.
+  // Keep keyboard focus in the mobile drawer until it closes.
   useEffect(() => {
     if (!menuOpen) return;
+    const siteHeader = document.querySelector('header.fixed');
+    siteHeader?.setAttribute('inert', '');
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    closeMenuRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      } else if (event.key === 'Tab') {
+        const controls = sidebarRef.current?.querySelectorAll<HTMLElement>('button, input, a[href]');
+        const first = controls?.[0];
+        const last = controls?.[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => {
+      siteHeader?.removeAttribute('inert');
       document.body.style.overflow = previous;
       window.removeEventListener('keydown', onKey);
+      pickerRef.current?.focus({ preventScroll: true });
     };
   }, [menuOpen]);
 
-  const activeCategory = docsData.find((c) => c.sections.some((sec) => sec.id === activeSection!.id));
+  useEffect(() => {
+    if (!mounted || searchQuery) return;
+    const menu = sidebarRef.current;
+    const current = menu?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!menu || !current) return;
+    const item = current.getBoundingClientRect();
+    const bounds = menu.getBoundingClientRect();
+    if (item.top < bounds.top || item.bottom > bounds.bottom) {
+      menu.scrollTop += item.top - bounds.top - menu.clientHeight / 2;
+    }
+  }, [mounted, menuOpen, activeSectionId, searchQuery]);
 
   const selectSection = (id: string) => {
-    setActiveSectionId(id);
+    setHash(id);
     setMenuOpen(false);
     window.location.hash = id;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   // Perform search filtering
   const searchResults: { categoryTitle: string; section: DocSection }[] = [];
   if (searchQuery.trim() !== '') {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     docsData.forEach((cat) => {
       cat.sections.forEach((sec) => {
         const matchesTitle = sec.title.toLowerCase().includes(q);
         const matchesSummary = sec.summary.toLowerCase().includes(q);
         const matchesKeywords = sec.keywords.some((kw) => kw.toLowerCase().includes(q));
-        const matchesContent = sec.content.toLowerCase().includes(q);
+        const matchesContent = searchText.get(sec.id)?.includes(q);
         
         if (matchesTitle || matchesSummary || matchesKeywords || matchesContent) {
           searchResults.push({ categoryTitle: cat.title, section: sec });
@@ -147,30 +202,22 @@ export default function DocsPage() {
     });
   }
 
-  if (!mounted) {
-    return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 flex gap-8">
-        <div className="w-64 animate-pulse bg-[var(--color-bg-card)] h-96 rounded-lg" />
-        <div className="flex-1 animate-pulse bg-[var(--color-bg-card)] h-screen rounded-lg" />
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-[4.75rem] md:pt-16 pb-16 md:pb-24 flex flex-col md:flex-row gap-4 md:gap-8 relative md:z-10">
+    <div className="docs-layout max-w-[88rem] mx-auto px-4 sm:px-6 xl:px-10 pt-5 md:pt-9 pb-16 md:pb-24 flex flex-col md:flex-row items-start gap-4 lg:gap-6 xl:gap-8 relative md:z-10">
 
       {/* ─── Mobile section picker: sticky under the navbar, opens the drawer ─── */}
-      <div className="md:hidden sticky top-[4.25rem] z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-[var(--color-bg)] border-b border-[var(--color-border-subtle)]">
+      <div inert={menuOpen} className="md:hidden sticky top-16 z-40 self-stretch px-0 py-2 bg-[var(--color-bg)] border-b border-[var(--color-border-subtle)]">
         <button
           type="button"
+          ref={pickerRef}
           onClick={() => setMenuOpen(true)}
           aria-expanded={menuOpen}
           aria-controls="docs-sidebar"
-          className="w-full min-h-11 flex items-center gap-3 px-3 py-2 bg-[var(--paper-white)] border-2 border-[var(--color-border)] rounded-md text-left font-handwritten cursor-pointer"
+          className="w-full min-h-11 flex items-center gap-3 px-3 py-2 bg-[var(--paper-white)] border border-[var(--color-border-subtle)] rounded-lg text-left cursor-pointer"
         >
           <Menu size={18} className="shrink-0" />
           <span className="flex-1 min-w-0">
-            <span className="block text-[10px] uppercase tracking-wider text-[var(--color-text-dim)] font-sans leading-none mb-0.5">
+            <span className="block text-xs text-[var(--color-text-dim)] font-sans leading-none mb-0.5">
               {activeCategory?.title}
             </span>
             <span className="block text-base font-bold text-[var(--color-text)] truncate leading-tight">{activeSection.title}</span>
@@ -179,19 +226,21 @@ export default function DocsPage() {
         </button>
       </div>
 
-      {/* ─── Left Sidebar Navigation (Notepad card; full-screen drawer on phones) ─── */}
+      {/* ─── Section navigation ─── */}
       <aside
+        ref={sidebarRef}
         id="docs-sidebar"
         role={menuOpen ? 'dialog' : undefined}
         aria-modal={menuOpen ? true : undefined}
         aria-label="Documentation menu"
-        className={`w-full md:w-64 shrink-0 bg-[var(--paper-white)] md:border-2 border-[var(--color-border)] md:shadow-md md:relative md:sticky md:top-24 md:h-[calc(100vh-120px)] md:rotate-[-0.5deg] z-10 font-handwritten max-md:fixed max-md:inset-0 max-md:z-[70] ${menuOpen ? '' : 'max-md:hidden'}`}
+        className={`w-full md:w-56 xl:w-60 shrink-0 bg-[var(--paper-white)] md:border md:rounded-xl border-[var(--color-border-subtle)] md:sticky md:top-24 md:max-h-[calc(100dvh-7rem)] z-10 overflow-y-auto max-md:fixed max-md:inset-0 max-md:z-[70] ${menuOpen ? '' : 'max-md:hidden'}`}
       >
         {/* Drawer header (phones only) */}
         <div className="md:hidden flex items-center justify-between px-5 py-3 border-b-2 border-[var(--color-border)]">
           <span className="text-xl font-bold">Docs</span>
           <button
             type="button"
+            ref={closeMenuRef}
             onClick={() => setMenuOpen(false)}
             aria-label="Close menu"
             className="min-h-11 min-w-11 flex items-center justify-center border-2 border-[var(--color-border)] rounded-md cursor-pointer"
@@ -199,37 +248,30 @@ export default function DocsPage() {
             <X size={20} />
           </button>
         </div>
-        {/* Red Thumbtack pin */}
-        <div className="max-md:!hidden thumbtack !-top-3.5 !left-1/2 !-translate-x-1/2"></div>
-        {/* Washi tape label */}
-        <div className="max-md:!hidden absolute -bottom-3 -right-2 washi-tape washi-tape-orange text-xs rotate-[-5deg] z-20 pointer-events-none">INDEX</div>
-
-        {/* Scroll lives here, not on <aside>, so the pinned tape and thumbtack
-            stay on the card edge instead of riding down the nav list. */}
-        <div className="p-5 md:p-6 max-md:h-[calc(100%-3.75rem)] max-md:overflow-y-auto md:h-full md:overflow-y-auto">
-
+        <div className="p-4">
         {/* Search Box */}
         <div className="relative mb-6">
           <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--color-text-dim)]">
             <Search size={15} />
           </span>
           <input
-            type="text"
+            type="search"
+            aria-label="Search documentation"
             placeholder="Search docs..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-[var(--color-bg-code)] border-2 border-[var(--color-border)] rounded-md font-sans text-sm text-[var(--color-text)] placeholder-[var(--color-text-dim)] focus:outline-none focus:border-[var(--color-accent-light)] shadow-sm"
+            className="w-full pl-9 pr-4 py-2 bg-[var(--color-bg-code)] border border-[var(--color-border-subtle)] rounded-md text-sm text-[var(--color-text)] placeholder-[var(--color-text-dim)] focus:outline-none focus:border-[var(--color-accent-light)]"
           />
         </div>
 
         {/* Categories / Navigation list */}
         {searchQuery.trim() === '' ? (
-          <nav className="flex flex-col gap-6">
+          <nav aria-label="Documentation sections" className="flex flex-col gap-6">
             {docsData.map((cat) => (
               <div key={cat.id} className="flex flex-col gap-1.5">
-                <h4 className="text-base font-bold tracking-wider text-[var(--color-accent-dark)] uppercase px-2 mb-1">
+                <h2 className="text-xs font-semibold tracking-wide text-[var(--color-text-dim)] uppercase px-2">
                   {cat.title}
-                </h4>
+                </h2>
                 <ul className="flex flex-col gap-1">
                   {cat.sections.map((sec) => {
                     const isActive = sec.id === activeSectionId;
@@ -237,9 +279,10 @@ export default function DocsPage() {
                       <li key={sec.id}>
                         <button
                           onClick={() => selectSection(sec.id)}
-                          className={`w-full text-left py-2.5 md:py-1 px-2.5 rounded text-base transition-all cursor-pointer font-bold ${
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`w-full text-left py-2 md:py-1.5 px-2.5 rounded-md text-sm leading-snug transition-colors cursor-pointer font-medium ${
                             isActive
-                              ? 'text-[var(--note-yellow-ink)] bg-[var(--note-yellow-bg)] border border-[var(--color-border)] md:rotate-[1deg]'
+                              ? 'text-[var(--note-yellow-ink)] bg-[var(--note-yellow-bg)] border border-[var(--note-yellow-line)]'
                               : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-bg-elevated)] border border-transparent'
                           }`}
                         >
@@ -254,37 +297,40 @@ export default function DocsPage() {
 
             {/* External Links */}
             <div className="flex flex-col gap-1.5 border-t border-[var(--color-border)] pt-4 mt-2">
-              <h4 className="text-base font-bold tracking-wider text-[var(--color-accent-dark)] uppercase px-2 mb-1">
+              <h2 className="text-xs font-semibold tracking-wide text-[var(--color-text-dim)] uppercase px-2">
                 Resources
-              </h4>
+              </h2>
               <ul className="flex flex-col gap-1 px-2.5 text-sm text-[var(--color-text-muted)] font-bold">
                 <li>
                   <a href="https://github.com/Shakya47/pip-it-up" target="_blank" rel="noopener" className="hover:text-[var(--color-text)] transition-colors flex items-center justify-between py-1 group">
                     <span>GitHub Repository</span>
-                    <span className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
+                    <span aria-hidden="true" className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
                   </a>
                 </li>
                 <li>
                   <a href="https://www.npmjs.com/package/@pip-it-up/core" target="_blank" rel="noopener" className="hover:text-[var(--color-text)] transition-colors flex items-center justify-between py-1 group font-mono">
                     <span>@pip-it-up/core</span>
-                    <span className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
+                    <span aria-hidden="true" className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
                   </a>
                 </li>
                 <li>
                   <a href="https://www.npmjs.com/package/@pip-it-up/react" target="_blank" rel="noopener" className="hover:text-[var(--color-text)] transition-colors flex items-center justify-between py-1 group font-mono">
                     <span>@pip-it-up/react</span>
-                    <span className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
+                    <span aria-hidden="true" className="text-[10px] text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-dark)] transition-colors">↗</span>
                   </a>
                 </li>
+                <li><a href="https://pip-it-up-playground.vercel.app" target="_blank" rel="noopener" className="flex items-center justify-between py-1 hover:text-[var(--color-text)]">Playground <span aria-hidden="true">↗</span></a></li>
+                <li><a href="/llms-full.txt" className="block py-1 underline underline-offset-2">Full docs for agents</a></li>
+                <li><a href="/llms.txt" className="block py-1 underline underline-offset-2">llms.txt</a></li>
               </ul>
             </div>
           </nav>
         ) : (
           /* Search Results Pane */
           <div className="flex flex-col gap-3">
-            <h4 className="text-base font-bold tracking-wider text-[var(--color-accent-dark)] uppercase px-2">
+            <h2 className="text-xs font-semibold text-[var(--color-text-dim)] px-2">
               Results ({searchResults.length})
-            </h4>
+            </h2>
             {searchResults.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {searchResults.map(({ categoryTitle, section }) => (
@@ -319,129 +365,77 @@ export default function DocsPage() {
         </div>
       </aside>
 
-      {/* ─── Main Content Pane (Typewriter sheet) ─── */}
-      <main className="flex-1 min-w-0 bg-[var(--paper-white)] border-2 border-[var(--color-border)] p-5 sm:p-10 shadow-md relative md:rotate-[0.5deg]">
-        {/* Pink Washi tape on top-right */}
-        <div className="max-md:!hidden absolute -top-4 -right-4 washi-tape washi-tape-pink text-xs rotate-[4deg] z-10">DOCS</div>
-        {/* Blue Washi tape on bottom-left */}
-        <div className="max-md:!hidden absolute -bottom-4 -left-6 washi-tape washi-tape-blue text-xs rotate-[-8deg] z-10">★ COMPLIANT</div>
-
-        <div className="max-w-2xl">
-          {/* Header */}
-          <div className="mb-6 md:mb-8 border-b border-[var(--color-border)] pb-6 md:pb-8">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--color-text)] mb-2 font-handwritten leading-tight">
+      <main inert={menuOpen} className="w-full flex-1 min-w-0 bg-[var(--paper-white)] border border-[var(--color-border-subtle)] rounded-xl px-4 py-6 sm:p-8 xl:p-10">
+        <article className="max-w-[76ch] mx-auto">
+          <header className="mb-6 border-b border-[var(--color-border-subtle)] pb-6">
+            <p className="mb-2 text-sm font-semibold text-[var(--color-accent-dark)]">{activeCategory?.title}</p>
+            <h1 className="mb-3 text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
               {activeSection.title}
             </h1>
-            <p className="text-base text-[var(--color-text-muted)] leading-relaxed font-typewriter">
+            <p className="text-base sm:text-lg text-[var(--color-text-muted)] leading-relaxed">
               {activeSection.summary}
             </p>
-          </div>
+          </header>
 
-          {/* On this page (phones and tablets; the sticky outline takes over at lg) */}
-          {headings.length > 1 && (
-            <details className="lg:hidden mb-6 border-2 border-[var(--color-border-subtle)] rounded-md bg-[var(--color-bg-elevated)]">
-              <summary className="min-h-11 flex items-center px-3 text-sm font-bold font-handwritten cursor-pointer">
+          {headings.length > 0 && (
+            <details key={activeSection.id} className="lg:hidden mb-6 border border-[var(--color-border-subtle)] rounded-lg bg-[var(--color-bg-elevated)]">
+              <summary className="px-3 py-2.5 text-sm font-semibold cursor-pointer">
                 On this page ({headings.length})
               </summary>
-              <ul className="px-3 pb-3 flex flex-col">
-                {headings.map((heading) => (
-                  <li key={heading.id} style={{ paddingLeft: heading.tag === 'h4' ? '12px' : '0px' }}>
-                    <a
-                      href={`#${heading.id}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document.getElementById(heading.id)?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="flex items-start gap-1 py-2 text-sm text-[var(--color-text-muted)]"
-                    >
-                      <Hash size={12} className="mt-1 shrink-0" />
-                      <span>{heading.text}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <Outline headings={headings} />
             </details>
           )}
 
-          {/* Render Content */}
           <div
             className="docs-content"
             onClick={handleContentClick}
             dangerouslySetInnerHTML={{ __html: contentHtml }}
           />
-          
-          {/* Navigation Helper Buttons */}
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-12 md:mt-16 pt-6 md:pt-8 border-t border-[var(--color-border)]">
-            {/* Find Prev / Next Section */}
-            {(() => {
-              const allSections = docsData.flatMap((c) => c.sections.map((s) => ({ ...s, cat: c.title })));
-              const activeIdx = allSections.findIndex((s) => s.id === activeSectionId);
-              const prevSec = activeIdx > 0 ? allSections[activeIdx - 1] : null;
-              const nextSec = activeIdx < allSections.length - 1 ? allSections[activeIdx + 1] : null;
-              
-              return (
-                <>
-                  {prevSec ? (
-                    <button
-                      onClick={() => selectSection(prevSec.id)}
-                      className="flex flex-col items-start w-full sm:w-auto p-3 rounded-lg border border-[var(--color-border)] hover:border-[var(--color-accent-light)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-card-hover)] cursor-pointer text-left max-w-[45%]"
-                    >
-                      <span className="text-[10px] text-[var(--color-text-dim)] font-semibold uppercase tracking-wider mb-1">Previous</span>
-                      <span className="text-sm font-bold text-[var(--color-text)] leading-snug line-clamp-1">{prevSec.title}</span>
-                    </button>
-                  ) : (
-                    <div className="hidden sm:block" />
-                  )}
-                  {nextSec ? (
-                    <button
-                      onClick={() => selectSection(nextSec.id)}
-                      className="flex flex-col items-end w-full sm:w-auto p-3 rounded-lg border border-[var(--color-border)] hover:border-[var(--color-accent-light)] bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-card-hover)] cursor-pointer text-right max-w-[45%]"
-                    >
-                      <span className="text-[10px] text-[var(--color-text-dim)] font-semibold uppercase tracking-wider mb-1">Next</span>
-                      <span className="text-sm font-bold text-[var(--color-text)] leading-snug line-clamp-1">{nextSec.title}</span>
-                    </button>
-                  ) : (
-                    <div className="hidden sm:block" />
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        </div>
+
+          <nav aria-label="Read next" className="grid sm:grid-cols-2 gap-3 mt-10 pt-6 border-t border-[var(--color-border-subtle)]">
+            {previousSection && (
+              <button type="button" onClick={() => selectSection(previousSection.id)} className="docs-pagination">
+                <span>Previous</span>
+                {previousSection.title}
+              </button>
+            )}
+            {nextSection && (
+              <button type="button" onClick={() => selectSection(nextSection.id)} className="docs-pagination sm:col-start-2">
+                <span>Next</span>
+                {nextSection.title}
+              </button>
+            )}
+          </nav>
+        </article>
       </main>
 
-      {/* ─── Right Table of Contents (Outline) ─── */}
-      <nav className="hidden lg:block w-48 shrink-0 sticky top-24 h-[calc(100vh-120px)] overflow-y-auto pl-4 border-l border-[var(--color-border)] scrollbar-thin">
-        <h4 className="text-[10px] font-bold tracking-wider text-[var(--color-text-dim)] uppercase mb-3">
-          On This Page
-        </h4>
-        {headings.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {headings.map((heading) => (
-              <li
-                key={heading.id}
-                style={{ paddingLeft: heading.tag === 'h4' ? '12px' : '0px' }}
-              >
-                <a
-                  href={`#${heading.id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById(heading.id)?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors flex items-start gap-1 group py-0.5 line-clamp-2"
-                >
-                  <Hash size={10} className="text-[var(--color-text-dim)] mt-0.5 shrink-0 group-hover:text-[var(--color-accent-dark)] transition-colors" />
-                  <span>{heading.text}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-[11px] text-[var(--color-text-dim)] italic">
-            Overview
-          </div>
-        )}
-      </nav>
+      {headings.length > 0 && (
+        <nav aria-label="On this page" className="hidden lg:block w-40 xl:w-48 shrink-0 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto border-l border-[var(--color-border-subtle)]">
+          <p className="text-sm font-semibold px-3 mb-1">On This Page</p>
+          <Outline headings={headings} />
+        </nav>
+      )}
     </div>
+  );
+}
+
+function Outline({ headings }: { headings: ReturnType<typeof prepareContent>['headings'] }) {
+  return (
+    <ul className="pb-2 px-3 flex flex-col gap-1">
+      {headings.map((heading) => (
+        <li key={heading.id} className={heading.tag === 'h4' ? 'pl-3' : undefined}>
+          <a
+            href={`#${heading.id}`}
+            onClick={(event) => {
+              const outline = event.currentTarget.closest('details');
+              if (outline) outline.open = false;
+            }}
+            className="block py-1.5 text-sm leading-snug wrap-anywhere text-[var(--color-text-muted)] hover:underline underline-offset-4"
+          >
+            {heading.text}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

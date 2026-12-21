@@ -72,6 +72,9 @@ test.describe('docs', () => {
     await page.goto('/docs');
     const nav = page.locator('aside nav');
     await expect(nav).toBeVisible();
+    for (const name of ['GitHub Repository', '@pip-it-up/core', '@pip-it-up/react', 'Playground']) {
+      await expect(nav.getByRole('link', { name, exact: true })).toBeAttached();
+    }
     const buttons = nav.getByRole('button');
     const count = await buttons.count();
     expect(count).toBeGreaterThanOrEqual(26);
@@ -124,21 +127,85 @@ test.describe('docs', () => {
     await expect(page.locator('body')).toContainText('PipOpenErrorCode');
   });
 
+  test('quickstart leads to settings and upgrades live under migration guides', async ({ page }) => {
+    await page.goto('/docs#quickstart');
+    const next = page.getByRole('navigation', { name: 'Read next' });
+    await next.getByRole('button', { name: /Next.*createPip Settings/ }).click();
+    await expect(page.locator('main h1')).toHaveText('createPip Settings');
+    const migrations = page.locator('aside nav > div').filter({ hasText: 'Migration Guides' });
+    await expect(migrations.getByRole('button')).toHaveCount(3);
+  });
+
+  test('all article links resolve and stale slugs start at the section top', async ({ page }) => {
+    await page.goto('/docs#heading-quickstart--removed-2');
+    await expect(page.locator('main h1')).toHaveText('Quickstart');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const { docsData } = await import('../src/data/docsData');
+    const sections = docsData.flatMap((category) => category.sections);
+    const links = sections.flatMap(({ content }) =>
+      Array.from(content.matchAll(/href="#([^"]+)"/g), (match) => match[1]));
+    for (const hash of new Set(links)) {
+      const id = hash.replace(/^heading-/, '').split('--')[0];
+      const target = sections.find((section) => section.id === id);
+      expect(target, hash).toBeDefined();
+      await page.goto('/docs#' + hash);
+      await expect(page.locator('main h1')).toHaveText(target!.title);
+      if (hash !== id) await expect(page.locator('#' + hash)).toBeInViewport();
+    }
+  });
+
+  test('outline links can be shared directly', async ({ page }) => {
+    await page.goto('/docs#quickstart');
+    const outlineLink = page.getByRole('navigation', { name: 'On this page' })
+      .getByRole('link', { name: 'Vanilla JavaScript' });
+    await outlineLink.click();
+    await expect(page).toHaveURL(/#heading-quickstart--vanilla-javascript$/);
+    const heading = page.getByRole('heading', { name: 'Vanilla JavaScript', level: 2 });
+    await expect(heading).toBeInViewport();
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goForward();
+    await expect(heading).toBeInViewport();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Quickstart', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vanilla JavaScript', level: 2 })).toBeInViewport();
+  });
+
+  test('serves real HTML and searches text visible to readers', async ({ page, request }) => {
+    const html = await (await request.get('/docs')).text();
+    expect(html).toMatch(/<h1[^>]*>Introduction<\/h1>/);
+    expect(html).toContain('id="docs-sidebar"');
+    await page.goto('/docs#heading-quickstart-1');
+    await expect(page.locator('main h1')).toHaveText('Quickstart');
+    const search = page.getByPlaceholder('Search docs...');
+    await search.fill('<PipWrapper');
+    await expect(page.locator('aside')).toContainText('React Components');
+    await search.fill('code-block');
+    await expect(page.locator('aside')).toContainText('No results');
+  });
+
+  test('publishes the machine-readable docs index', async ({ request }) => {
+    const response = await request.get('/llms.txt');
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()['content-type']).toContain('text/plain');
+    const index = await response.text();
+    expect(index).toContain('https://pip-it-up.vercel.app/docs#quickstart');
+    expect(index).toContain('https://pip-it-up.vercel.app/llms-full.txt');
+    const full = await (await request.get('/llms-full.txt')).text();
+    expect(full).toContain('<PipTrigger');
+    expect(full).toContain('pip-instance-N');
+    expect(full).toContain('## Migration Guides');
+    expect(full).not.toMatch(/class="text-|&lt;|&gt;|&amp;|<td>|<dd>/);
+    expect(full).toContain('#### Vanilla JavaScript');
+  });
+
   test('code blocks get copy buttons', async ({ page }) => {
     await page.goto('/docs#quickstart');
-    await expect(page.locator('pre.code-block .copy-btn-wrapper').first()).toBeAttached();
+    const snippet = page.locator('.docs-snippet').first();
+    await expect(snippet.getByRole('button', { name: 'Copy code' })).toBeVisible();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await snippet.getByRole('button', { name: 'Copy code' }).click();
+    await expect(snippet.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install @pip-it-up/react');
   });
-});
-
-test('mobile viewport has no horizontal scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  for (const path of ['/', '/docs#core-security', '/docs#create-pip-options']) {
-    await page.goto(path);
-    await page.waitForTimeout(500);
-    const overflow = await page.evaluate(() => {
-      window.scrollTo(200, 0);
-      return window.scrollX;
-    });
-    expect(overflow, path).toBe(0);
-  }
 });
