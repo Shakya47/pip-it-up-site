@@ -21,245 +21,113 @@ export const docsData: DocCategory[] = [
         id: 'introduction',
         title: 'Introduction',
         keywords: ['pip', 'document picture-in-picture', 'floating window', 'dom moving', 'features', 'browser support', 'route persistent', 'zero remount', 'auto pip', 'real browser tested', 'e2e'],
-        summary: 'Learn about pip-it-up, the ultimate Document Picture-in-Picture toolkit for the web.',
+        summary: 'Move an interactive part of your web page into a floating, always-on-top window.',
         content: `
           <p>
-            <strong>pip-it-up</strong> is a framework-agnostic toolkit for the <strong>Document Picture-in-Picture API</strong>.
-            It enables you to pop any arbitrary HTML content — like video players, rich text editors, chat widgets, or canvas elements — into a floating, always-on-top window.
+            pip-it-up uses the browser's Document Picture-in-Picture (PiP) API to float HTML.
+            Use it for a custom player, an editor, or a dashboard that should stay visible while users switch tabs.
+            For a single video with browser-provided controls, see <a href="#native-video-pip">Native Video PiP</a>.
           </p>
 
-          <h3>Core Capabilities</h3>
-          <ul>
-            <li><strong>Magic Auto-Sizing:</strong> Automatically detects and matches the exact dimensions of your component using <code>ResizeObserver</code>.</li>
-            <li><strong>State Preservation:</strong> Physically relocates your live DOM element, preserving internal state (scroll position, text selections, input cursor, audio/video playheads) and event listeners perfectly.</li>
-            <li><strong>Dynamic Style Sync:</strong> Automatically mirrors your document's stylesheets (including Tailwind CSS and CSS-in-JS rules) and syncs additions in real-time.</li>
-            <li><strong>Graceful Fallbacks:</strong> Degrades smoothly to browser popups, modal views, or classic Video PiP on unsupported browsers (Safari, Firefox, and mobile devices).</li>
-            <li><strong>Zero Remounts:</strong> Content is moved, never recreated. Playheads, canvas bitmaps, WebGL contexts and component state survive every transition.</li>
-            <li><strong>Route Persistence:</strong> <code>PipProvider</code> and <code>PipAnchor</code> keep a floating window alive across navigation, docking it into whichever route is on screen.</li>
-            <li><strong>Real-Browser Tested:</strong> An end-to-end suite runs against Chrome, Firefox, WebKit, real Safari and Next.js SSR, and <code>open()</code> rejects honestly when a browser refuses.</li>
-            <li><strong>Automatic PiP:</strong> <code>useAutoPip</code> pops out the moment the tab is hidden, reporting whether a user gesture or the browser authorised it.</li>
-          </ul>
+          <figure class="docs-flow">
+            <figcaption>What happens in move mode</figcaption>
+            <ol>
+              <li><strong>Inline.</strong> The widget starts on your page.</li>
+              <li><strong>Floating.</strong> A user clicks to move the widget into PiP.</li>
+              <li><strong>Restored.</strong> Closing PiP returns the same widget to the page.</li>
+            </ol>
+          </figure>
 
-          <div class="alert alert-info">
-            <strong>What makes Document PiP different?</strong> Unlike the classic HTML5 Video PiP API which only allows floating a raw video stream, the modern Document PiP API opens a lightweight window sharing the same Javascript execution heap. This means React elements continue rendering through portals, and event handlers remain fully interactive!
-          </div>
+          <h3>What the toolkit handles</h3>
+          <ul>
+            <li><strong>Size and styles.</strong> Measure the widget and copy styles into the floating window, with optional live stylesheet sync.</li>
+            <li><strong>Widget state.</strong> Move the existing DOM node so inputs, event listeners, and media state stay with it.</li>
+            <li><strong>Browser differences.</strong> Configure <a href="#fallbacks-recipe">fallbacks</a> for browsers without Document PiP.</li>
+            <li><strong>Navigation.</strong> Use <a href="#route-persistent">route-persistent PiP</a> to keep a React widget mounted across pages.</li>
+          </ul>
+          <p><a href="#quickstart">Open your first floating window with the Quickstart</a>.</p>
         `
       },
       {
         id: 'quickstart',
         title: 'Quickstart',
         keywords: ['install', 'npm', 'yarn', 'pnpm', 'react quickstart', 'vanilla quickstart', 'elements'],
-        summary: 'How to install and run pip-it-up in your project.',
+        summary: 'Build a floating notepad in React or vanilla JavaScript.',
         content: `
-          <p>
-            Get started by installing the packages for your stack (view on NPM: 
-            <a href="https://www.npmjs.com/package/@pip-it-up/core" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline font-mono">@pip-it-up/core</a> and 
-            <a href="https://www.npmjs.com/package/@pip-it-up/react" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline font-mono">@pip-it-up/react</a>). 
-            We support React and Vanilla JavaScript natively.
-          </p>
+          <p>Choose <a href="#heading-quickstart--react">React</a> or <a href="#heading-quickstart--vanilla-javascript">vanilla JavaScript</a>. Run the example on localhost or HTTPS in a browser with Document PiP support, such as desktop Chrome.</p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm install @pip-it-up/react @pip-it-up/core</code></pre>
+          <h3>React</h3>
+          <p>Install the React package in your React project.</p>
+          <pre class="code-block" data-label="Terminal"><code>npm install @pip-it-up/react</code></pre>
 
-          <h3>React Usage</h3>
-          <p>Wrap your component in <code>&lt;PipWrapper&gt;</code> and add a <code>&lt;PipTrigger&gt;</code> button to launch the floating window:</p>
+          <p>Render <code>&lt;Notepad /&gt;</code> in your app. <code>PipWrapper</code> owns the content, and <code>PipTrigger</code> renders the toggle button.</p>
+          <pre class="code-block" data-label="Notepad.jsx"><code>import { PipWrapper, PipTrigger } from '@pip-it-up/react';
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { PipWrapper, PipTrigger } from '@pip-it-up/react';
-
-function MyWidget() {
+export default function Notepad() {
   return (
     &lt;PipWrapper copyStyles="sync"&gt;
-      &lt;div className="p-6 bg-slate-900 border rounded-xl"&gt;
-        &lt;h2&gt;Floating Notepad&lt;/h2&gt;
-        &lt;textarea placeholder="Write text..." className="w-full h-32" /&gt;
-        
-        &lt;PipTrigger&gt;
-          &lt;button className="mt-4 px-4 py-2 bg-indigo-600 rounded"&gt;
-            Pop out to PiP
-          &lt;/button&gt;
-        &lt;/PipTrigger&gt;
-      &lt;/div&gt;
+      &lt;label&gt;
+        Notes
+        &lt;textarea rows={5} /&gt;
+      &lt;/label&gt;
+      &lt;PipTrigger
+        openLabel="Pop out notes"
+        renderUnsupported={&lt;p&gt;Document PiP is unavailable in this browser.&lt;/p&gt;}
+      /&gt;
     &lt;/PipWrapper&gt;
   );
 }</code></pre>
 
-          <h3>Vanilla JavaScript Usage</h3>
-          <p>Specify the target content element and a placeholder anchor in your origin layout:</p>
+          <h3>Vanilla JavaScript</h3>
+          <p>Install the core package in a project that bundles npm imports.</p>
+          <pre class="code-block" data-label="Terminal"><code>npm install @pip-it-up/core</code></pre>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { createPip } from '@pip-it-up/core';
+          <p>Add the notepad and its trigger to your page. The origin container is where the notepad returns when PiP closes.</p>
+          <pre class="code-block" data-label="index.html"><code>&lt;div id="notes-origin"&gt;
+  &lt;label id="notes"&gt;
+    Notes
+    &lt;textarea rows="5"&gt;&lt;/textarea&gt;
+  &lt;/label&gt;
+&lt;/div&gt;
+&lt;button id="open-notes" type="button"&gt;Pop out notes&lt;/button&gt;
+&lt;p id="notes-status" role="status"&gt;&lt;/p&gt;
+&lt;script type="module" src="/main.js"&gt;&lt;/script&gt;</code></pre>
 
-const contentEl = document.getElementById('my-content');
-const originEl = document.getElementById('my-origin');
+          <p>In the click handler, pass the content and origin elements to <code>open()</code>.</p>
+          <pre class="code-block" data-label="main.js"><code>import { createPip, isSupported } from '@pip-it-up/core';
 
-const pip = createPip({
-  mode: 'move', // 'move', 'clone', or 'portal'
-  copyStyles: 'sync',
-  fallback: 'new-tab'
-});
+const pip = createPip({ mode: 'move', copyStyles: 'sync' });
+const contentEl = document.getElementById('notes');
+const originEl = document.getElementById('notes-origin');
+const button = document.querySelector('#open-notes');
+const status = document.getElementById('notes-status');
 
-// Trigger open on click
-document.getElementById('btn-open').addEventListener('click', () => {
-  pip.open({ contentEl, originEl }).catch((err) => console.warn('PiP failed:', err));
+if (!contentEl || !originEl || !status || !(button instanceof HTMLButtonElement)) {
+  throw new Error('Missing notepad markup');
+}
+
+if (!isSupported()) {
+  button.disabled = true;
+  status.textContent = 'This browser does not support Document PiP.';
+}
+
+button.addEventListener('click', async () =&gt; {
+  status.textContent = '';
+  try {
+    await pip.open({ contentEl, originEl });
+  } catch (error) {
+    status.textContent = 'Could not open the floating window.';
+    console.error(error);
+  }
 });</code></pre>
-        `
-      },
-      {
-        id: 'upgrading-0-4-0',
-        title: 'Upgrading to 0.4.0',
-        keywords: ['upgrade', 'migration', '0.4.0', 'changelog', 'electron', '39633', 'fluid', 'matchOriginSize', 'fonts', 'shadow dom', 'portalContainer', 'useInheritedTheme', 'autoOpenOnWindowBlur'],
-        summary: 'What is new in 0.4.0: Electron desktop engine (#39633 workaround), macOS fullscreen panels, fluid layouts, font & Shadow DOM sync, and React portalContext.',
-        content: `
-          <p>
-            0.4.0 brings first-class <strong>Electron desktop support</strong> (working around
-            <a href="https://github.com/electron/electron/issues/39633" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline">electron/electron#39633</a>),
-            plus real-world DOM, font, Shadow DOM, and React portal improvements discovered while stress-testing on T3 Code and tldraw.
-          </p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.4.0 @pip-it-up/react@^0.4.0</code></pre>
-
-          <h3>Highlights</h3>
-          <ul>
-            <li><strong>Electron engine (<code>@pip-it-up/core/electron</code>):</strong> With <code>transport: 'auto'</code> (default), Electron uses an always-on-top <code>about:blank</code> popup transport (<code>electron-window</code>) with a frameless drag header. On macOS, it configures <code>type: 'panel'</code>, <code>setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })</code>, and <code>setAlwaysOnTop(true, 'screen-saver')</code> so PiP floats over fullscreen Spaces. See the <a href="#electron-recipe" class="text-[var(--color-accent-dark)] hover:underline">Electron Integration</a> recipe.</li>
-            <li><strong>Fluid panel layouts:</strong> New <code>layout: 'fluid' | 'fit-content'</code>, <code>matchOriginSize</code>, and <code>maxScreenRatio</code> (default <code>0.85</code>) options keep scrollable chat, terminal, and canvas panels sized cleanly without resize jitter.</li>
-            <li><strong>Fonts, Shadow DOM &amp; pointer fidelity:</strong> Mirrors programmatic <code>document.fonts</code> (<code>FontFaceSet</code>) entries live, migrates open <code>ShadowRoot.adoptedStyleSheets</code> across realms, and preserves <code>getCoalescedEvents()</code> on bridged <code>pointermove</code> events for high-fidelity canvases like tldraw.</li>
-            <li><strong>React portal context &amp; wrapper DX:</strong> <code>usePipContext()</code> now exposes <code>pipWindow</code>, <code>pipDocument</code>, and <code>portalContainer</code> (for Radix UI / Base UI / Floating UI portals). <code>&lt;PipWrapper&gt;</code> adds <code>className</code>, <code>style</code>, <code>originClassName</code>, and <code>originStyle</code>.</li>
-            <li><strong>Universal theme awareness:</strong> <code>detectInheritedTheme()</code> in core and <code>useInheritedTheme()</code> in React keep <code>data-pip-theme="light" | "dark"</code> synced on both the origin and PiP roots.</li>
-            <li><strong>Auto-PiP on window blur:</strong> <code>useAutoPip</code> now accepts <code>autoOpenOnWindowBlur</code>.</li>
-          </ul>
-
-          <h3>Behaviour change in Electron</h3>
-          <div class="alert alert-info">
-            With no <code>transport</code> set (or <code>transport: 'auto'</code>), <code>createPip()</code> now detects Electron and opens via <code>electron-window</code> instead of Electron's blank Document PiP window. Set <code>transport: 'document-pip'</code> to keep the previous behaviour.
-          </div>
-        `
-      },
-      {
-        id: 'upgrading-0-3-0',
-        title: 'Upgrading to 0.3.0',
-        keywords: ['upgrade', 'migration', 'breaking changes', '0.3.0', 'changelog', 'behaviour change', 'open rejects', 'catch', 'errors', 'abort', 'isSupported', 'e2e'],
-        summary: 'What changed between 0.2.x and 0.3.0: open() now rejects on failure, and several quieter behaviour changes.',
-        content: `
-          <p>
-            0.3.0 comes out of a real-browser end-to-end suite (Chrome, Firefox, WebKit, real Safari and
-            Next.js SSR). It fixes a long list of bugs the suite found, and a few of those fixes change behaviour.
-            The biggest one: <strong><code>open()</code> now rejects when it fails.</strong>
-          </p>
-
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.3.0 @pip-it-up/react@^0.3.0</code></pre>
-
-          <h3>Do this first</h3>
-          <div class="alert alert-warning">
-            <strong>Add a <code>.catch()</code> to any <code>open()</code> or <code>toggle()</code> you call without awaiting.</strong>
-            <code>onError</code> is still called first, but the promise used to resolve whenever <code>onError</code>
-            was set, so <code>createAutoPip</code> and <code>useAutoPip</code> reported blocked attempts as successes.
-            <code>&lt;PipTrigger&gt;</code> already handles this for you.
-          </div>
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>button.addEventListener('click', () => {
-  pip.open().catch((err) => {
-    if (err.name === 'AbortError') return; // you cancelled it
-    console.error(err.code ?? err.name, err);
-  });
-});</code></pre>
-          <p>
-            <code>useVideoPip</code> follows the same rule: <code>enter()</code> and <code>leave()</code> reject when the
-            browser refuses (for example <code>NotAllowedError</code> without a recent gesture), and <code>enter()</code>
-            rejects when no <code>&lt;video&gt;</code> is attached. <code>toggle()</code> still never rejects.
-          </p>
-
-          <h3>More failures now reject</h3>
-          <ul>
-            <li>The automatic video fallback is refused by the browser (Safari <code>NotAllowedError</code>) and <code>fallback</code> is <code>'none'</code>.</li>
-            <li>A custom <code>fallback</code> function throws.</li>
-            <li><code>fallback: 'new-tab'</code> has no usable <code>fallbackUrl</code> (<code>ERR_INVALID_FALLBACK</code>).</li>
-            <li>The window is already closed when it arrives (<code>ERR_WINDOW_CLOSED</code>).</li>
-          </ul>
-
-          <h3>Cancelling an open</h3>
-          <p>
-            Calling <code>close()</code> or <code>destroy()</code> while <code>open()</code> is still pending now cancels it.
-            A late window is closed and <code>open()</code> rejects with an <code>AbortError</code>
-            (<code>ERR_OPEN_ABORTED</code>); <code>onError</code> is not called. Previously the window opened anyway.
-            A controlled <code>&lt;PipWrapper open={false}&gt;</code> set mid-open cancels it too.
-          </p>
-
-          <h3>Other behaviour changes</h3>
-          <ul>
-            <li><strong><code>state.isSupported</code></strong> now means "<code>open()</code> will do something for this instance": Document PiP, the automatic single-<code>&lt;video&gt;</code> fallback, or a usable <code>fallback</code>. <code>&lt;PipTrigger&gt;</code> uses it, so <code>renderUnsupported</code> finally shows in Safari-style browsers. <code>useIsPipSupported()</code> is unchanged.</li>
-            <li><strong><code>&lt;PipTrigger&gt;</code></strong> with no <code>&lt;PipWrapper&gt;</code> around it and no <code>pipId</code> renders nothing (or <code>renderUnsupported</code>) instead of a dead button.</li>
-            <li><strong><code>&lt;PipWrapper&gt;</code></strong> accepts no <code>mode</code> prop (it always portals). Without <code>width</code>/<code>height</code> it sizes the window to your content's own element instead of its full-width wrapper, and a custom <code>fallback</code> function receives that element as <code>contentEl</code>.</li>
-            <li><strong><code>fixedSize</code></strong> keeps the size lock on the PiP document but no longer tries to <code>resizeTo()</code> the window, which browsers only allow with a user gesture.</li>
-            <li>If something throws after the window opened (<code>onOpen</code>, style sync), the window is now closed and teardown hooks run. A throwing <code>onError</code> no longer replaces the original error.</li>
-            <li>In development builds, <code>ERR_UNKNOWN_ID</code> now throws and <code>ERR_DUPLICATE_ANCHOR</code> plus anchor style warnings appear. These diagnostics were silently off before.</li>
-          </ul>
-
-          <h3>Fixes you get for free</h3>
-          <ul>
-            <li>Move mode returns content to the <code>originEl</code> passed to <code>open()</code>, restores the inline width/height it overwrote, and restores focus, selection and scroll after the content is back.</li>
-            <li><code>usePip()</code> now bridges React event handlers (<code>onClick</code>, <code>onChange</code>…) inside moved content, and survives React Strict Mode.</li>
-            <li><code>useAutoPip</code> honours its <code>signal</code> option.</li>
-            <li><code>&lt;PipWrapper reserveSpace={false}&gt;</code> no longer reserves space.</li>
-            <li><code>&lt;PipProvider&gt;</code>: the <code>frozen</code> activity level works, route changes park the hosted subtree so iframes don't reload, and Next.js anchors dock after hydration.</li>
-            <li>The automatic video fallback fires <code>onOpen</code> once per open (Safari used to report it twice).</li>
-          </ul>
-
-          <p>See <a href="#errors-reference" class="text-[var(--color-accent-dark)] hover:underline">Errors &amp; Rejections</a> for the full list of error codes.</p>
-        `
-      },
-      {
-        id: 'upgrading',
-        title: 'Upgrading to 0.2.0',
-        keywords: ['upgrade', 'migration', 'breaking changes', '0.2.0', 'changelog', 'behaviour change'],
-        summary: 'What changed between 0.1.x and 0.2.0, and the two behaviours that can bite on upgrade.',
-        content: `
-          <p>
-            0.2.0 is additive for most codebases — existing <code>createPip</code> and
-            <code>&lt;PipWrapper&gt;</code> usage keeps working. Two behaviour changes are worth checking
-            before you upgrade.
-          </p>
-
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.2.0 @pip-it-up/react@^0.2.0</code></pre>
-
-          <h3>Behaviour changes</h3>
-          <div class="alert alert-warning">
-            <strong>1. The origin element now generates a layout box.</strong>
-            <code>&lt;PipWrapper&gt;</code>'s origin is <code>position: relative</code> instead of
-            <code>display: contents</code>. This is what makes size reservation and placeholder positioning
-            possible. If your layout assumed the wrapper was invisible to flex or grid, add compensating
-            styles.
-          </div>
-          <div class="alert alert-warning">
-            <strong>2. <code>undefined</code> no longer wipes an element slot.</strong>
-            <code>setDefaultElements({ contentEl: undefined })</code> is now a no-op. Pass <code>null</code>
-            to vacate a slot explicitly. <code>updateOptions()</code> follows the same rule, so partial
-            updates are safe.
-          </div>
-
-          <h3>New in core</h3>
-          <ul>
-            <li><code>createAutoPip</code> and <code>registerEnterPipAction</code> — automatic PiP on tab switch.</li>
-            <li><code>registerElements</code>, <code>getDefaultElements</code>, <code>subscribeElements</code> — tri-state slots with compare-and-clear handles.</li>
-            <li><code>registerTeardown</code> — synchronous hooks that run before the PiP window dies.</li>
-            <li><code>destroy()</code> is terminal, exposing <code>instance.signal</code> and <code>instance.destroyed</code>.</li>
-            <li><code>unregisterPip(id, instance)</code> is compare-and-delete.</li>
-          </ul>
-
-          <h3>New in react</h3>
-          <ul>
-            <li><code>&lt;PipProvider&gt;</code> and <code>&lt;PipAnchor&gt;</code> — route-persistent PiP.</li>
-            <li><code>useAutoPip</code> — automatic PiP as a hook.</li>
-            <li><code>useDormancy</code>, <code>useActiveEffect</code>, <code>useRevealEffect</code>, <code>useAdaptiveInterval</code>.</li>
-            <li><code>&lt;PipWrapper&gt;</code> no longer remounts its subtree on open or close.</li>
-          </ul>
-
-          <h3>Removed</h3>
-          <ul>
-            <li>The internal <code>PipPortal</code> component. It was never exported, so this affects nobody importing from the package entry point.</li>
-          </ul>
-
-          <div class="alert alert-info">
-            <strong>Security fixes included.</strong> <code>fallbackUrl</code> now navigates to the parsed,
-            validated URL rather than the raw input, closing a <code>&lt;base href&gt;</code> resolution
-            differential. Bridged pointer events carry a non-enumerable <code>pipItUpBridged</code> marker.
-          </div>
+          <h3>Try it</h3>
+          <ol>
+            <li>Type a note and click <strong>Pop out notes</strong>.</li>
+            <li>Keep typing in the floating window, then close it.</li>
+            <li>Check that the updated note is back on the page.</li>
+          </ol>
+          <p>Using React? Continue to the <a href="#react-components">component reference</a> or explore <a href="#react-hooks">hooks</a>. For JavaScript, see the <a href="#create-pip-options">window settings</a>.</p>
         `
       },
     ]
@@ -272,40 +140,161 @@ document.getElementById('btn-open').addEventListener('click', () => {
         id: 'create-pip-options',
         title: 'createPip Settings',
         keywords: ['createpip', 'pipoptions', 'mode', 'copystyles', 'fallback', 'fixedsize', 'forwardkeyboardevents'],
-        summary: 'Configuration settings available in the vanilla JavaScript createPip function.',
+        summary: 'Configure a floating window, respond to events, and control it from JavaScript.',
         content: `
-          <p>The core factory method <code>createPip(options)</code> registers and returns a controller instance for a single PiP window cycle.</p>
+          <p>Call <code>createPip()</code> once for each widget. Pass only the settings you need. For example, to open a 480 × 320 window with live style updates, use the following configuration.</p>
+          <pre class="code-block" data-label="JavaScript"><code>import { createPip } from '@pip-it-up/core';
 
-          <h3>PipOptions Configuration</h3>
-          <p>Every option is optional.</p>
-          <table>
-            <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>id</code></td><td><code>string</code></td><td><code>pip-instance-N</code></td><td>Instance id. Not registered automatically; see the Global Registry.</td></tr>
-              <tr><td><code>mode</code></td><td><code>'move' | 'clone'</code></td><td><code>'move'</code></td><td><code>move</code> relocates the real node (state survives). <code>clone</code> puts a <code>cloneNode(true)</code> copy in the window. <code>'portal'</code> exists in the <code>DomMode</code> type for the React binding only.</td></tr>
-              <tr><td><code>copyStyles</code></td><td><code>'sync' | 'once'</code></td><td><code>'sync'</code></td><td>Copy <code>&lt;link rel="stylesheet"&gt;</code> and <code>&lt;style&gt;</code> into the window; <code>sync</code> keeps watching for new styles. The <code>className</code>, inline <code>style</code> and <code>data-*</code> attributes of <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> are copied too (for example a <code>dark</code> class). Styles cannot be turned off.</td></tr>
-              <tr><td><code>width</code> / <code>height</code></td><td><code>number</code></td><td>from <code>contentEl</code></td><td>Window size. Defaults to the size of <code>contentEl</code> (clamped to 300–1600 × 200–1200), or 900 × 600 if it has no size.</td></tr>
-              <tr><td><code>fixedSize</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Lock the PiP document (<code>html</code>/<code>body</code>) to the requested px size with <code>overflow: hidden</code>. The user can still resize the window; it is not resized back (browsers only allow <code>resizeTo()</code> with a fresh gesture).</td></tr>
-              <tr><td><code>reserveSpace</code></td><td><code>boolean</code></td><td><code>true</code></td><td><code>move</code> mode: freeze the size of <code>originEl</code> and <code>contentEl</code> while the content is away, so the page does not jump.</td></tr>
-              <tr><td><code>centerInPip</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Center the content in the window with flexbox.</td></tr>
-              <tr><td><code>pipBodyStyles</code></td><td><code>Partial&lt;CSSStyleDeclaration&gt; | false</code></td><td>built-in resets</td><td>Styles for the PiP <code>&lt;body&gt;</code>. An object <strong>replaces</strong> the built-in resets; <code>false</code> skips body styling entirely. Trusted values only.</td></tr>
-              <tr><td><code>forwardKeyboardEvents</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Re-dispatch real <code>keydown</code>/<code>keyup</code> from the PiP window on the opener, so page shortcuts keep working. <code>preventDefault()</code> on the copy also prevents the original.</td></tr>
-              <tr><td><code>forwardPointerEvents</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Re-dispatch real pointer and mouse events on the opener. Coordinates are PiP-relative.</td></tr>
-              <tr><td><code>restoreScroll</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Save and restore scroll positions inside <code>contentEl</code> across the round trip.</td></tr>
-              <tr><td><code>restoreFocus</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Save and restore focus and input/textarea selection across the round trip.</td></tr>
-              <tr><td><code>fallback</code></td><td><code>'none' | 'new-tab' | function</code></td><td><code>'none'</code></td><td>What <code>open()</code> does when Document PiP is unavailable (or <code>forceFallback</code> is set) and the video fallback does not apply. <code>'new-tab'</code> opens <code>fallbackUrl</code>. A function <code>({ contentEl, originEl, resolvedOptions }) =&gt; cleanup | void</code> runs your own; its cleanup runs on <code>close()</code>.</td></tr>
-              <tr><td><code>fallbackUrl</code></td><td><code>string</code></td><td>—</td><td>Required for <code>'new-tab'</code>. Only <code>http:</code>/<code>https:</code>; otherwise <code>open()</code> rejects with <code>ERR_INVALID_FALLBACK</code>.</td></tr>
-              <tr><td><code>forceFallback</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Use the fallback path even when Document PiP exists (testing, fallback-first apps).</td></tr>
-              <tr><td><code>disableVideoPip</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Turn off the automatic native video PiP fallback.</td></tr>
-              <tr><td><code>preferInitialWindowPlacement</code></td><td><code>boolean</code></td><td>—</td><td>Ask the browser to open at its default position instead of where the last window was.</td></tr>
-              <tr><td><code>disallowReturnToOpener</code></td><td><code>boolean</code></td><td>—</td><td>Hide the browser's "back to tab" button in the window frame.</td></tr>
-              <tr><td><code>transport</code></td><td><code>'auto' | 'document-pip' | 'electron-window'</code></td><td><code>'auto'</code></td><td>Window transport. <code>'auto'</code> uses native Document PiP in browsers and <code>'electron-window'</code> in Electron (working around #39633).</td></tr>
-              <tr><td><code>layout</code></td><td><code>'fit-content' | 'fluid'</code></td><td><code>'fit-content'</code></td><td><code>'fluid'</code> stretches scrollable panels (chat, terminals, canvases) to <code>100vh</code>/<code>100%</code> without auto-resize jitter.</td></tr>
-              <tr><td><code>matchOriginSize</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Match the docked element's aspect ratio and dimensions (clamped by <code>maxScreenRatio</code>) when opening without explicit <code>width</code>/<code>height</code>.</td></tr>
-              <tr><td><code>maxScreenRatio</code></td><td><code>number</code></td><td><code>0.85</code></td><td>Maximum fraction of screen width/height when sizing automatically.</td></tr>
-              <tr><td><code>electron</code></td><td><code>{ dragHeader?, dragHeaderTitle? }</code></td><td>—</td><td>Customize the frameless draggable title bar shown in Electron PiP windows.</td></tr>
-            </tbody>
-          </table>
+const pip = createPip({
+  width: 480,
+  height: 320,
+  copyStyles: 'sync',
+});</code></pre>
+          <p>Call <code>pip.open({ contentEl })</code> from a click handler. The <a href="#heading-quickstart--vanilla-javascript">JavaScript Quickstart</a> shows how to connect the widget and handle errors.</p>
+
+          <h3>Window and content</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>id</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default <code>pip-instance-N</code></span></dd>
+              <dd>Identifies the instance. To look it up by ID, <a href="#registry-api">register it explicitly</a>.</dd>
+            </div>
+            <div>
+              <dt><code>mode</code></dt>
+              <dd class="docs-meta"><span>Type <code>'move' | 'clone'</code></span><span>Default <code>'move'</code></span></dd>
+              <dd><code>move</code> relocates the real node (state survives). <code>clone</code> puts a <code>cloneNode(true)</code> copy in the window. <code>'portal'</code> exists in the <code>DomMode</code> type for the React binding only.</dd>
+            </div>
+            <div>
+              <dt><code>copyStyles</code></dt>
+              <dd class="docs-meta"><span>Type <code>'sync' | 'once'</code></span><span>Default <code>'sync'</code></span></dd>
+              <dd>Copy <code>&lt;link rel="stylesheet"&gt;</code> and <code>&lt;style&gt;</code> into the window; <code>sync</code> keeps watching for new styles. The <code>className</code>, inline <code>style</code> and <code>data-*</code> attributes of <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> are copied too (for example a <code>dark</code> class). Styles cannot be turned off.</dd>
+            </div>
+            <div>
+              <dt><code>syncDesignTokens</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Copy design tokens from the opener. Set this to <code>false</code> to skip token synchronization.</dd>
+            </div>
+          </dl>
+
+          <h3>Size and layout</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>width</code> / <code>height</code></dt>
+              <dd class="docs-meta"><span>Type <code>number</code></span><span>Default from <code>contentEl</code></span></dd>
+              <dd>Window size. Defaults to the size of <code>contentEl</code> (clamped to 300–1600 × 200–1200), or 900 × 600 if it has no size.</dd>
+            </div>
+            <div>
+              <dt><code>fixedSize</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Lock the PiP document (<code>html</code>/<code>body</code>) to the requested px size with <code>overflow: hidden</code>. The user can still resize the window; it is not resized back (browsers only allow <code>resizeTo()</code> with a fresh gesture).</dd>
+            </div>
+            <div>
+              <dt><code>reserveSpace</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd><code>move</code> mode: freeze the size of <code>originEl</code> and <code>contentEl</code> while the content is away, so the page does not jump.</dd>
+            </div>
+            <div>
+              <dt><code>centerInPip</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Center the content in the window with flexbox.</dd>
+            </div>
+            <div>
+              <dt><code>pipBodyStyles</code></dt>
+              <dd class="docs-meta"><span>Type <code>Partial&lt;CSSStyleDeclaration&gt; | false</code></span><span>Default built-in resets</span></dd>
+              <dd>Styles for the PiP <code>&lt;body&gt;</code>. An object <strong>replaces</strong> the built-in resets; <code>false</code> skips body styling entirely. Trusted values only.</dd>
+            </div>
+          </dl>
+
+          <h3>Input and focus</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>forwardKeyboardEvents</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Re-dispatch real <code>keydown</code>/<code>keyup</code> from the PiP window on the opener, so page shortcuts keep working. <code>preventDefault()</code> on the copy also prevents the original.</dd>
+            </div>
+            <div>
+              <dt><code>forwardPointerEvents</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Re-dispatch real pointer and mouse events on the opener. Coordinates are PiP-relative.</dd>
+            </div>
+            <div>
+              <dt><code>restoreScroll</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Save and restore scroll positions inside <code>contentEl</code> across the round trip.</dd>
+            </div>
+            <div>
+              <dt><code>restoreFocus</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Save and restore focus and input/textarea selection across the round trip.</dd>
+            </div>
+          </dl>
+
+          <h3>Browser fallbacks</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>fallback</code></dt>
+              <dd class="docs-meta"><span>Type <code>'none' | 'new-tab' | function</code></span><span>Default <code>'none'</code></span></dd>
+              <dd>What <code>open()</code> does when Document PiP is unavailable (or <code>forceFallback</code> is set) and the video fallback does not apply. <code>'new-tab'</code> opens <code>fallbackUrl</code>. A function <code>({ contentEl, originEl, resolvedOptions }) =&gt; cleanup | void</code> runs your own; its cleanup runs on <code>close()</code>.</dd>
+            </div>
+            <div>
+              <dt><code>fallbackUrl</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default —</span></dd>
+              <dd>Required for <code>'new-tab'</code>. Only <code>http:</code>/<code>https:</code>; otherwise <code>open()</code> rejects with <code>ERR_INVALID_FALLBACK</code>.</dd>
+            </div>
+            <div>
+              <dt><code>forceFallback</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Use the fallback path even when Document PiP exists (testing, fallback-first apps).</dd>
+            </div>
+            <div>
+              <dt><code>disableVideoPip</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Turn off the automatic native video PiP fallback.</dd>
+            </div>
+          </dl>
+
+          <h3>Window placement</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>preferInitialWindowPlacement</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default —</span></dd>
+              <dd>Ask the browser to open at its default position instead of where the last window was.</dd>
+            </div>
+            <div>
+              <dt><code>disallowReturnToOpener</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default —</span></dd>
+              <dd>Hide the browser's "back to tab" button in the window frame.</dd>
+            </div>
+          </dl>
+
+          <h3>Transport and Electron</h3>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>transport</code></dt>
+              <dd class="docs-meta"><span>Type <code>'auto' | 'document-pip' | 'electron-window' | 'video-pip'</code></span><span>Default <code>'auto'</code></span></dd>
+              <dd>Window transport. <code>'auto'</code> uses native Document PiP in browsers and <code>'electron-window'</code> in Electron (working around #39633).</dd>
+            </div>
+            <div>
+              <dt><code>layout</code></dt>
+              <dd class="docs-meta"><span>Type <code>'fit-content' | 'fluid'</code></span><span>Default <code>'fit-content'</code></span></dd>
+              <dd><code>'fluid'</code> stretches scrollable panels (chat, terminals, canvases) to <code>100vh</code>/<code>100%</code> without auto-resize jitter.</dd>
+            </div>
+            <div>
+              <dt><code>matchOriginSize</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Match the docked element's aspect ratio and dimensions (clamped by <code>maxScreenRatio</code>) when opening without explicit <code>width</code>/<code>height</code>.</dd>
+            </div>
+            <div>
+              <dt><code>maxScreenRatio</code></dt>
+              <dd class="docs-meta"><span>Type <code>number</code></span><span>Default <code>0.85</code></span></dd>
+              <dd>Maximum fraction of screen width/height when sizing automatically.</dd>
+            </div>
+            <div>
+              <dt><code>electron</code></dt>
+              <dd class="docs-meta"><span>Type <code>{ dragHeader?, dragHeaderTitle?, autoSize? }</code></span><span>Default —</span></dd>
+              <dd>Customize the Electron title bar. Set <code>autoSize: false</code> to disable resizing the window to fit its content.</dd>
+            </div>
+          </dl>
 
           <h3>Callbacks</h3>
           <ul>
@@ -325,7 +314,7 @@ document.getElementById('btn-open').addEventListener('click', () => {
               <tr><td><code>toggle(elements?)</code></td><td><code>close()</code> if open, otherwise <code>open(elements)</code>. Handle its promise like <code>open()</code>.</td></tr>
               <tr><td><code>isOpen()</code></td><td><code>true</code> while a session is open.</td></tr>
               <tr><td><code>getPipWindow()</code></td><td>The PiP <code>Window</code>, or <code>null</code> (also <code>null</code> on the video and fallback paths).</td></tr>
-              <tr><td><code>getState()</code></td><td><code>{ isOpen, isSupported, pipWindow }</code>. A new object on each change, so it works as a <code>useSyncExternalStore</code> snapshot.</td></tr>
+              <tr><td><code>getState()</code></td><td><code>{ isOpen, isSupported, pipWindow, transport? }</code>. A new object on each change, so it works as a <code>useSyncExternalStore</code> snapshot.</td></tr>
               <tr><td><code>subscribe(fn)</code></td><td>Called on every state change. Returns an unsubscribe function.</td></tr>
               <tr><td><code>updateOptions(options)</code></td><td>Merge new options. <code>undefined</code> values are ignored; <code>id</code> and <code>mode</code> cannot change after creation. Recomputes <code>isSupported</code>.</td></tr>
               <tr><td><code>destroy()</code></td><td>Permanent teardown: closes, aborts <code>signal</code>, drops listeners and element references. Afterwards every method is inert.</td></tr>
@@ -353,19 +342,24 @@ document.getElementById('btn-open').addEventListener('click', () => {
             This is extremely useful for things like nav-bar triggers, keyboard commands, or global routing cleanup.
           </p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { registerPip, getPip } from '@pip-it-up/core';
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { createPip, registerPip, getPip } from '@pip-it-up/core';
 
-// In your player code:
+// Run after the player and navigation button have mounted.
+const contentEl = document.getElementById('player');
+const button = document.getElementById('nav-toggle-btn');
+if (!contentEl || !button) throw new Error('Missing player or trigger');
+
 const pipInstance = createPip({ id: 'main-player' });
+pipInstance.setDefaultElements({ contentEl });
 registerPip('main-player', pipInstance);
 
-// In a completely separate Navigation component:
-document.getElementById('nav-toggle-btn').addEventListener('click', () => {
+// The navigation button can now control the player by ID.
+button.addEventListener('click', () => {
   getPip('main-player')?.toggle().catch((err) =&gt; console.warn('PiP failed:', err));
 });</code></pre>
 
           <h3>Practical Implementations</h3>
-          
+
           <h4>1. Global Keyboard Shortcuts</h4>
           <p>Bind key codes on your opener page to trigger remote float/restore:</p>
           <pre class="code-block font-mono text-xs p-4 mb-6"><code>window.addEventListener('keydown', (e) => {
@@ -405,15 +399,28 @@ const dispose = createAutoPip(() =&gt; instance.open(), {
 dispose();</code></pre>
 
           <h3>Options</h3>
-          <table>
-            <thead><tr><th>Option</th><th>Type</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>when</code></td><td><code>() =&gt; boolean</code></td><td>Guard evaluated at attempt time. Return <code>false</code> to skip. Defaults to always attempting.</td></tr>
-              <tr><td><code>onResult</code></td><td><code>(r: AutoPipResult) =&gt; void</code></td><td>Reports every attempt, including expected rejections.</td></tr>
-              <tr><td><code>mediaSession</code></td><td><code>boolean</code></td><td>Also register the <code>enterpictureinpicture</code> Media Session action. Default <code>false</code>.</td></tr>
-              <tr><td><code>signal</code></td><td><code>AbortSignal</code></td><td>Stop listening when aborted, instead of tracking the disposer. Chain <code>instance.signal</code> here.</td></tr>
-            </tbody>
-          </table>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>when</code></dt>
+              <dd class="docs-meta"><span>Type <code>() =&gt; boolean</code></span></dd>
+              <dd>Guard evaluated at attempt time. Return <code>false</code> to skip. Defaults to always attempting.</dd>
+            </div>
+            <div>
+              <dt><code>onResult</code></dt>
+              <dd class="docs-meta"><span>Type <code>(r: AutoPipResult) =&gt; void</code></span></dd>
+              <dd>Reports every attempt, including expected rejections.</dd>
+            </div>
+            <div>
+              <dt><code>mediaSession</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span></dd>
+              <dd>Also register the <code>enterpictureinpicture</code> Media Session action. Default <code>false</code>.</dd>
+            </div>
+            <div>
+              <dt><code>signal</code></dt>
+              <dd class="docs-meta"><span>Type <code>AbortSignal</code></span></dd>
+              <dd>Stop listening when aborted, instead of tracking the disposer. Chain <code>instance.signal</code> here.</dd>
+            </div>
+          </dl>
 
           <h3>Reading AutoPipResult</h3>
           <p>The result separates "nothing authorised this" from a real failure:</p>
@@ -470,9 +477,9 @@ const unregister = registerEnterPipAction(() =&gt; instance.open());</code></pre
               <tr><td><code>ERR_OPEN_ABORTED</code></td><td><code>AbortError</code></td><td><code>close()</code> or <code>destroy()</code> ran while <code>open()</code> was pending. A late window is closed.</td><td>No</td></tr>
               <tr><td><code>ERR_WINDOW_CLOSED</code></td><td><code>PipError</code></td><td>The window was already closed when the browser handed it over.</td><td>Yes</td></tr>
               <tr><td><code>ERR_INVALID_FALLBACK</code></td><td><code>PipError</code></td><td><code>fallback: 'new-tab'</code> with a missing or non-<code>http(s)</code> <code>fallbackUrl</code>.</td><td>Yes</td></tr>
-              <tr><td><code>ERR_DESTROYED</code></td><td>—</td><td>Not a rejection: <code>open()</code> on a destroyed instance logs a <code>console.warn</code> and resolves.</td><td>No</td></tr>
             </tbody>
           </table>
+          <p>A call to <code>open()</code> after destruction logs a warning and returns without opening. <code>ERR_DESTROYED</code> is outside the rejection union.</p>
 
           <p>If anything throws after the window appeared (in <code>onOpen</code>, style sync, a bridge), the window is closed again and <code>open()</code> rejects with that error.</p>
 
@@ -500,7 +507,12 @@ const unregister = registerEnterPipAction(() =&gt; instance.open());</code></pre
             it still owns — which is what makes a route handoff safe in either commit order.
           </p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>const reg = instance.registerElements({ originEl: node });
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { createPip } from '@pip-it-up/core';
+
+const instance = createPip();
+const node = document.createElement('div');
+const newNode = document.createElement('div');
+const reg = instance.registerElements({ originEl: node });
 
 reg.update({ originEl: newNode }); // re-point
 reg.release();                     // vacate only slots this handle still owns
@@ -519,7 +531,9 @@ reg.released;                      // true afterwards; further update() is inert
 
           <div class="alert alert-warning">
             <strong>Behaviour change in 0.2.0.</strong> <code>setDefaultElements({ contentEl: undefined })</code>
-            is now a no-op rather than a wipe. Pass <code>null</code> to vacate a slot. Likewise
+            leaves the previous value in place. In v0.4.0, TypeScript accepts <code>null</code> in
+            <code>registerElements()</code> patches but excludes it from <code>setDefaultElements()</code>.
+            Use <code>reg.release()</code> to clear slots your registration owns. Likewise
             <code>updateOptions()</code> no longer overwrites stored options with <code>undefined</code>, so
             partial updates are safe.
           </div>
@@ -532,7 +546,7 @@ reg.released;                      // true afterwards; further update() is inert
 
           <div class="alert alert-info">
             <strong>Clearing a slot is not a close signal.</strong> Calling
-            <code>setDefaultElements({ contentEl: null, originEl: null })</code> while open leaves
+            <code>registerElements({ contentEl: null, originEl: null })</code> while open leaves
             <code>isOpen === true</code>, and removing the origin node from the DOM neither throws nor
             auto-closes the window.
           </div>
@@ -643,7 +657,7 @@ button.addEventListener('click', () =&gt; {
           <h3>Caveats</h3>
           <ol>
             <li><strong>Needs a real user gesture.</strong> Without one: <code>NotAllowedError</code>.</li>
-            <li><strong>Tab-switch PiP is limited.</strong> A <code>visibilitychange</code> handler only succeeds within the activation window after a click. See Automatic PiP.</li>
+            <li><strong>Tab-switch PiP is limited.</strong> A <code>visibilitychange</code> handler only succeeds within the activation window after a click. See <a href="#auto-pip">Automatic PiP</a>.</li>
             <li><strong>One PiP element per document.</strong> Requesting a second one moves the overlay to it.</li>
             <li><strong>No audio PiP.</strong> To float an audio player's controls and artwork, use Document PiP.</li>
             <li><strong>The overlay cannot be styled.</strong> The OS draws it. Custom controls need Document PiP.</li>
@@ -792,7 +806,7 @@ pip.registerTeardown(() =&gt; home().appendChild(contentEl));</code></pre>
     sections: [
       {
         id: 'react-components',
-        title: 'Components bindings',
+        title: 'React Components',
         keywords: ['pipwrapper', 'piptrigger', 'props', 'controlled mode', 'uncontrolled mode', 'accessibility'],
         summary: 'React hooks and context components like PipWrapper and PipTrigger.',
         content: `
@@ -806,12 +820,7 @@ pip.registerTeardown(() =&gt; home().appendChild(contentEl));</code></pre>
           </div>
 
           <h3>&lt;PipWrapper&gt;</h3>
-          <p>Props include all standard core options along with specific React attributes:</p>
-          <ul>
-            <li><code>open</code>: Controlled state boolean. Pair with <code>onOpenChange</code>.</li>
-            <li><code>placeholder</code>: A React Node rendered inline in the layout while children reside inside the PiP portal.</li>
-            <li><code>centerInPip</code>: Flex centering utility styles inside the PiP body.</li>
-          </ul>
+          <p>Wrap the content you want to float. Use <code>PipTrigger</code> inside the wrapper or control the window from your own component.</p>
 
           <div class="alert alert-warning">
             <strong>Layout change in 0.2.0.</strong> The origin element is now
@@ -822,23 +831,68 @@ pip.registerTeardown(() =&gt; home().appendChild(contentEl));</code></pre>
 
           <h4>Full props</h4>
           <p><code>&lt;PipWrapper&gt;</code> accepts every core option except <code>mode</code> (it always portals; passing one from JavaScript logs a warning), plus:</p>
-          <table>
-            <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>open</code></td><td><code>boolean</code></td><td>—</td><td>Controlled open state. Opening needs a user gesture, so set it from a click handler. Setting it back to <code>false</code> closes the window, or cancels an open still pending.</td></tr>
-              <tr><td><code>defaultOpen</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Try to open once on mount (uncontrolled only). Usually blocked without a gesture; the failure is logged.</td></tr>
-              <tr><td><code>onOpenChange</code></td><td><code>(open: boolean) =&gt; void</code></td><td>—</td><td>Called when the window opens or closes.</td></tr>
-              <tr><td><code>as</code></td><td><code>ElementType</code></td><td><code>'div'</code></td><td>Element for the content box (the part that moves).</td></tr>
-              <tr><td><code>originAs</code></td><td><code>ElementType</code></td><td><code>'div'</code></td><td>Element for the origin box (stays on the page). A custom component must forward its ref.</td></tr>
-              <tr><td><code>placeholder</code></td><td><code>ReactNode</code></td><td>"📺 In PiP" + Restore button</td><td>Shown in the page while the content is in PiP.</td></tr>
-              <tr><td><code>placeholderClassName</code></td><td><code>string</code></td><td>—</td><td>Class for the placeholder's wrapper.</td></tr>
-              <tr><td><code>id</code></td><td><code>string</code></td><td>—</td><td>Registers the instance so a remote <code>&lt;PipTrigger pipId&gt;</code> can control it.</td></tr>
-              <tr><td><code>className</code> / <code>style</code></td><td><code>string</code> / <code>CSSProperties</code></td><td>—</td><td>Applied to the moving content container (preserved when docked and inside PiP).</td></tr>
-              <tr><td><code>originClassName</code> / <code>originStyle</code></td><td><code>string</code> / <code>CSSProperties</code></td><td>—</td><td>Applied to the origin container that stays on the page.</td></tr>
-              <tr><td><code>onError</code></td><td><code>(err) =&gt; void</code></td><td>—</td><td>Called when opening fails. When set, the wrapper and its triggers don't log their own warning.</td></tr>
-              <tr><td><code>ref</code></td><td><code>Ref&lt;HTMLElement&gt;</code></td><td>—</td><td>Receives the origin element.</td></tr>
-            </tbody>
-          </table>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>open</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default —</span></dd>
+              <dd>Controlled open state. Opening needs a user gesture, so set it from a click handler. Setting it back to <code>false</code> closes the window, or cancels an open still pending.</dd>
+            </div>
+            <div>
+              <dt><code>defaultOpen</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Try to open once on mount (uncontrolled only). Usually blocked without a gesture; the failure is logged.</dd>
+            </div>
+            <div>
+              <dt><code>onOpenChange</code></dt>
+              <dd class="docs-meta"><span>Type <code>(open: boolean) =&gt; void</code></span><span>Default —</span></dd>
+              <dd>Called when the window opens or closes.</dd>
+            </div>
+            <div>
+              <dt><code>as</code></dt>
+              <dd class="docs-meta"><span>Type <code>ElementType</code></span><span>Default <code>'div'</code></span></dd>
+              <dd>Element for the content box (the part that moves).</dd>
+            </div>
+            <div>
+              <dt><code>originAs</code></dt>
+              <dd class="docs-meta"><span>Type <code>ElementType</code></span><span>Default <code>'div'</code></span></dd>
+              <dd>Element for the origin box (stays on the page). A custom component must forward its ref.</dd>
+            </div>
+            <div>
+              <dt><code>placeholder</code></dt>
+              <dd class="docs-meta"><span>Type <code>ReactNode</code></span><span>Default "📺 In PiP" + Restore button</span></dd>
+              <dd>Shown in the page while the content is in PiP.</dd>
+            </div>
+            <div>
+              <dt><code>placeholderClassName</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default —</span></dd>
+              <dd>Class for the placeholder's wrapper.</dd>
+            </div>
+            <div>
+              <dt><code>id</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default —</span></dd>
+              <dd>Registers the instance so a remote <code>&lt;PipTrigger pipId&gt;</code> can control it.</dd>
+            </div>
+            <div>
+              <dt><code>className</code> / <code>style</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code> / <code>CSSProperties</code></span><span>Default —</span></dd>
+              <dd>Applied to the moving content container (preserved when docked and inside PiP).</dd>
+            </div>
+            <div>
+              <dt><code>originClassName</code> / <code>originStyle</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code> / <code>CSSProperties</code></span><span>Default —</span></dd>
+              <dd>Applied to the origin container that stays on the page.</dd>
+            </div>
+            <div>
+              <dt><code>onError</code></dt>
+              <dd class="docs-meta"><span>Type <code>(err) =&gt; void</code></span><span>Default —</span></dd>
+              <dd>Called when opening fails. When set, the wrapper and its triggers don't log their own warning.</dd>
+            </div>
+            <div>
+              <dt><code>ref</code></dt>
+              <dd class="docs-meta"><span>Type <code>Ref&lt;HTMLElement&gt;</code></span><span>Default —</span></dd>
+              <dd>Receives the origin element.</dd>
+            </div>
+          </dl>
           <p>Without <code>width</code>/<code>height</code>, the window matches the size of your content's own element (when it is a single element with no text beside it).</p>
 
           <h4>When Document PiP is missing</h4>
@@ -874,17 +928,38 @@ return (
 
 // Somewhere else
 &lt;PipWrapper id="main-player"&gt;&lt;Player /&gt;&lt;/PipWrapper&gt;</code></pre>
-          <table>
-            <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>pipId</code></td><td><code>string</code></td><td>—</td><td>Control the instance registered under this id instead of the nearest wrapper.</td></tr>
-              <tr><td><code>asChild</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Render the single child element instead of a <code>&lt;button&gt;</code>.</td></tr>
-              <tr><td><code>openLabel</code> / <code>closeLabel</code></td><td><code>string</code></td><td><code>'↗ Pop out'</code> / <code>'⊠ Close'</code></td><td>Labels while closed / open.</td></tr>
-              <tr><td><code>renderOpen</code> / <code>renderClose</code></td><td><code>ReactNode</code></td><td>—</td><td>Replace the labels. <code>children</code> win over every label prop.</td></tr>
-              <tr><td><code>renderUnsupported</code></td><td><code>ReactNode</code></td><td><code>null</code></td><td>Rendered when the instance can't open anything.</td></tr>
-              <tr><td><code>hideInPip</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Hide the trigger while the window is open.</td></tr>
-            </tbody>
-          </table>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>pipId</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default —</span></dd>
+              <dd>Control the instance registered under this id instead of the nearest wrapper.</dd>
+            </div>
+            <div>
+              <dt><code>asChild</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>false</code></span></dd>
+              <dd>Render the single child element instead of a <code>&lt;button&gt;</code>.</dd>
+            </div>
+            <div>
+              <dt><code>openLabel</code> / <code>closeLabel</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span><span>Default <code>'↗ Pop out'</code> / <code>'⊠ Close'</code></span></dd>
+              <dd>Labels while closed / open.</dd>
+            </div>
+            <div>
+              <dt><code>renderOpen</code> / <code>renderClose</code></dt>
+              <dd class="docs-meta"><span>Type <code>ReactNode</code></span><span>Default —</span></dd>
+              <dd>Replace the labels. <code>children</code> win over every label prop.</dd>
+            </div>
+            <div>
+              <dt><code>renderUnsupported</code></dt>
+              <dd class="docs-meta"><span>Type <code>ReactNode</code></span><span>Default <code>null</code></span></dd>
+              <dd>Rendered when the instance can't open anything.</dd>
+            </div>
+            <div>
+              <dt><code>hideInPip</code></dt>
+              <dd class="docs-meta"><span>Type <code>boolean</code></span><span>Default <code>true</code></span></dd>
+              <dd>Hide the trigger while the window is open.</dd>
+            </div>
+          </dl>
           <h4>What it renders</h4>
           <ul>
             <li>Server render and first client render: nothing.</li>
@@ -939,7 +1014,7 @@ return (
           <p><code>&lt;PipWrapper&gt;</code> uses a portal instead and has none of these differences.</p>
 
           <h3>usePipContext()</h3>
-          <p>Inside a <code>&lt;PipWrapper&gt;</code> or a hosted widget, returns <code>{ instance, state, isInsidePip, pipWindow, pipDocument, portalContainer }</code>: the core instance, <code>{ isOpen, isSupported, pipWindow }</code>, <code>true</code> while open, and the active <code>pipWindow</code> / <code>pipDocument</code> / <code>portalContainer</code> (pass <code>portalContainer</code> to Radix UI, Base UI, or Floating UI portals so dropdowns and popovers render inside the floating window). Throws outside a wrapper.</p>
+          <p>Inside a <code>&lt;PipWrapper&gt;</code> or a hosted widget, returns <code>{ instance, state, isInsidePip, transport, pipWindow, pipDocument, portalContainer }</code>: the core instance, <code>{ isOpen, isSupported, pipWindow, transport? }</code>, <code>true</code> while open, the optional active transport, and the active <code>pipWindow</code> / <code>pipDocument</code> / <code>portalContainer</code> (pass <code>portalContainer</code> to Radix UI, Base UI, or Floating UI portals so dropdowns and popovers render inside the floating window). Throws outside a wrapper.</p>
 
           <h3>useInheritedTheme()</h3>
           <p>Reactively returns <code>'light' | 'dark'</code> detected from the host background luminance, <code>.dark</code> / <code>data-theme</code> classes, and OS preference, synchronized via <code>MutationObserver</code> and SSR-safe.</p>
@@ -954,7 +1029,7 @@ return (
 import { useVideoPip } from '@pip-it-up/react';
 
 function CustomVideo() {
-  const videoRef = useRef(null);
+  const videoRef = useRef&lt;HTMLVideoElement&gt;(null);
   const { isActive, toggle } = useVideoPip(videoRef);
 
   return (
@@ -973,22 +1048,23 @@ function CustomVideo() {
             <code>enabled: false</code>. <code>enter</code> is read through a ref, so passing a fresh inline
             arrow every render never detaches the listener.
           </p>
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { useVideoPip, useAutoPip } from '@pip-it-up/react';
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { useRef } from 'react';
+import { useVideoPip, useAutoPip } from '@pip-it-up/react';
 
 function Player() {
-  const videoRef = useRef(null);
+  const videoRef = useRef&lt;HTMLVideoElement&gt;(null);
   const { enter } = useVideoPip(videoRef);
 
   useAutoPip(enter, {
-    when: () =&gt; !videoRef.current?.paused,
+    when: () =&gt; videoRef.current?.paused === false,
     onResult: (r) =&gt; !r.ok &amp;&amp; console.warn(r.error),
   });
 
   return &lt;video ref={videoRef} src="movie.mp4" controls playsInline /&gt;;
 }</code></pre>
           <p>
-            It accepts every <code>createAutoPip</code> option plus <code>enabled</code>. See
-            <strong>Automatic PiP</strong> in the Core API for why an attempt can be refused and what
+            It also accepts <code>enabled</code> and <code>autoOpenOnWindowBlur</code>. In Electron, enable the latter to try opening when the window loses focus. See
+            <a href="#auto-pip">Automatic PiP</a> in the Core API for why an attempt can be refused and what
             <code>onResult</code> reports.
           </p>
         `
@@ -1030,28 +1106,67 @@ function Dashboard() {
           </ul>
 
           <h3>PipProvider props</h3>
-          <table>
-            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>registry</code></td><td><code>Record&lt;string, ReactNode&gt;</code></td><td>Persistent subtrees keyed by id. Each is rendered exactly once.</td></tr>
-              <tr><td><code>options</code></td><td><code>Record&lt;string, PipOptions&gt;</code></td><td>Per-id core options. <code>mode</code> and <code>id</code> are forced.</td></tr>
-              <tr><td><code>gcGraceMs</code></td><td><code>number</code></td><td>Eviction lease for an orphaned id. Default <code>30000</code>.</td></tr>
-              <tr><td><code>dormantMedia</code></td><td><code>'pause' | 'keep'</code></td><td><code>'pause'</code> (default) pauses garage-parked media.</td></tr>
-            </tbody>
-          </table>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>registry</code></dt>
+              <dd class="docs-meta"><span>Type <code>Record&lt;string, ReactNode&gt;</code></span></dd>
+              <dd>Persistent subtrees keyed by id. Each is rendered exactly once.</dd>
+            </div>
+            <div>
+              <dt><code>options</code></dt>
+              <dd class="docs-meta"><span>Type <code>Record&lt;string, Omit&lt;PipOptions, 'mode' | 'id'&gt;&gt;</code></span></dd>
+              <dd>Per-id core options. <code>mode</code> and <code>id</code> are forced.</dd>
+            </div>
+            <div>
+              <dt><code>gcGraceMs</code></dt>
+              <dd class="docs-meta"><span>Type <code>number</code></span></dd>
+              <dd>Eviction lease for an orphaned id. Default <code>30000</code>.</dd>
+            </div>
+            <div>
+              <dt><code>dormantMedia</code></dt>
+              <dd class="docs-meta"><span>Type <code>'pause' | 'keep'</code></span></dd>
+              <dd><code>'pause'</code> (default) pauses garage-parked media.</dd>
+            </div>
+          </dl>
 
           <h3>PipAnchor props</h3>
-          <table>
-            <thead><tr><th>Prop</th><th>Type</th><th>Description</th></tr></thead>
-            <tbody>
-              <tr><td><code>id</code></td><td><code>string</code></td><td>Must be a key of the provider's <code>registry</code>.</td></tr>
-              <tr><td><code>reserve</code></td><td><code>'size' | 'ratio' | 'none'</code></td><td><code>'size'</code> (default) freezes the measured box while the content is away. <code>'ratio'</code> freezes <code>aspect-ratio</code>.</td></tr>
-              <tr><td><code>axis</code></td><td><code>'block' | 'inline' | 'both'</code></td><td>Which axis to freeze. Default <code>'block'</code>.</td></tr>
-              <tr><td><code>handoffMs</code></td><td><code>number</code></td><td>Restore-animation duration. Default <code>200</code>.</td></tr>
-              <tr><td><code>placeholder</code></td><td><code>ReactNode</code></td><td>Rendered while the content is elsewhere, positioned <code>absolute; inset: 0</code>.</td></tr>
-              <tr><td><code>as</code></td><td><code>ElementType</code></td><td>Element type for the anchor box. Must generate a real box. Default <code>'div'</code>.</td></tr>
-            </tbody>
-          </table>
+          <dl class="docs-reference">
+            <div>
+              <dt><code>id</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code></span></dd>
+              <dd>Must be a key of the provider's <code>registry</code>.</dd>
+            </div>
+            <div>
+              <dt><code>reserve</code></dt>
+              <dd class="docs-meta"><span>Type <code>'size' | 'ratio' | 'none'</code></span></dd>
+              <dd><code>'size'</code> (default) freezes the measured box while the content is away. <code>'ratio'</code> freezes <code>aspect-ratio</code>.</dd>
+            </div>
+            <div>
+              <dt><code>axis</code></dt>
+              <dd class="docs-meta"><span>Type <code>'block' | 'inline' | 'both'</code></span></dd>
+              <dd>Which axis to freeze. Default <code>'block'</code>.</dd>
+            </div>
+            <div>
+              <dt><code>handoffMs</code></dt>
+              <dd class="docs-meta"><span>Type <code>number</code></span></dd>
+              <dd>Restore-animation duration. Default <code>200</code>.</dd>
+            </div>
+            <div>
+              <dt><code>placeholder</code></dt>
+              <dd class="docs-meta"><span>Type <code>ReactNode</code></span></dd>
+              <dd>Rendered while the content is elsewhere, positioned <code>absolute; inset: 0</code>.</dd>
+            </div>
+            <div>
+              <dt><code>as</code></dt>
+              <dd class="docs-meta"><span>Type <code>ElementType</code></span></dd>
+              <dd>Element type for the anchor box. Must generate a real box. Default <code>'div'</code>.</dd>
+            </div>
+            <div>
+              <dt><code>className</code> / <code>style</code></dt>
+              <dd class="docs-meta"><span>Type <code>string</code> / <code>CSSProperties</code></span></dd>
+              <dd>Apply a CSS class or inline styles to the anchor box.</dd>
+            </div>
+          </dl>
 
           <div class="alert alert-info">
             <strong>Zero layout shift.</strong> An anchor mounting for a popped-out or parked id carries its
@@ -1157,7 +1272,7 @@ function Dashboard() {
           <h3>CSS inheritance</h3>
           <p>The PiP window is a separate document. Stylesheets and <code>&lt;html&gt;</code>/<code>&lt;body&gt;</code> classes are copied, but your content does not inherit styles from ancestors outside the wrapper (a <code>#root</code> div, a theme provider). Put theme or alignment classes (<code>dark</code>, <code>text-center</code>) on the content itself.</p>
           <h3>Editors and maps that cache <code>document</code></h3>
-          <p>Monaco needs nothing: it reads the document live. TipTap / ProseMirror caches its root, so call <code>updateRoot()</code> whenever the window changes:</p>
+          <p>Monaco reads the document live. If the container changes size, <a href="#monaco-recipe">refresh its layout</a>. TipTap / ProseMirror caches its root, so call <code>updateRoot()</code> whenever the window changes:</p>
           <pre class="code-block font-mono text-xs p-4 mb-6"><code>const { state } = usePipContext();
 
 useEffect(() =&gt; {
@@ -1185,7 +1300,7 @@ useEffect(() =&gt; {
               <tr><td><code>ERR_SHUTTLE_MOVE_FAILED</code></td><td>Moving content into the garage, an anchor, the origin or the PiP window failed with both <code>moveBefore</code> and <code>appendChild</code></td><td>Throws</td></tr>
             </tbody>
           </table>
-          <p><code>open()</code>/<code>toggle()</code> rejections (<code>ERR_OPEN_ABORTED</code>, <code>ERR_WINDOW_CLOSED</code>, <code>ERR_INVALID_FALLBACK</code>, browser errors like <code>NotAllowedError</code>) come from core: see Errors &amp; Rejections.</p>
+          <p><code>open()</code>/<code>toggle()</code> rejections (<code>ERR_OPEN_ABORTED</code>, <code>ERR_WINDOW_CLOSED</code>, <code>ERR_INVALID_FALLBACK</code>, browser errors like <code>NotAllowedError</code>) come from core: see <a href="#errors-reference">Errors &amp; Rejections</a>.</p>
         `
       },
     ]
@@ -1210,26 +1325,12 @@ useEffect(() =&gt; {
 
           <pre class="code-block font-mono text-xs p-4 mb-6"><code>&lt;PipWrapper copyStyles="sync"&gt;
   &lt;div className="p-4 bg-indigo-600 text-white rounded-lg shadow-xl"&gt;
-    &lt;p className="font-bold"&gt;Tailwind Tailwind!&lt;/p&gt;
+    &lt;p className="font-bold"&gt;Floating notes&lt;/p&gt;
   &lt;/div&gt;
 &lt;/PipWrapper&gt;</code></pre>
 
-          <h3>Dark Mode and Global Classes</h3>
-          <p>
-            Tailwind themes depending on element classes applied high up (like <code>&lt;html class="dark"&gt;</code> or <code>&lt;body class="theme-forest"&gt;</code>) 
-            won't automatically apply inside the new PiP document because it has a separate root.
-          </p>
-          <p>To fix this, sync opener document classes using the <code>onPipWindowReady</code> callback:</p>
-
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>&lt;PipWrapper
-  onPipWindowReady={(pipWindow) => {
-    // Mirror dark mode classes
-    const classes = document.documentElement.className;
-    pipWindow.document.documentElement.className = classes;
-  }}
-&gt;
-  {/* Content */}
-&lt;/PipWrapper&gt;</code></pre>
+          <h3>Dark mode and global classes</h3>
+          <p>The toolkit copies classes, inline styles, and data attributes from the opener’s <code>html</code> and <code>body</code>. A root <code>dark</code> class carries over automatically. If a theme depends on an ancestor inside your app, put that class on the widget itself.</p>
         `
       },
       {
@@ -1244,14 +1345,14 @@ useEffect(() =&gt; {
           </p>
 
           <h3>Handling Layout Recalculation</h3>
-          <p>You must trigger <code>editor.layout()</code> inside <code>onPipWindowReady</code>. Here is the clean integration pattern:</p>
+          <p>If the editor does not resize automatically, call <code>editor.layout()</code> inside <code>onPipWindowReady</code>. Here is the clean integration pattern:</p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { useState } from 'react';
-import Editor from '@monaco-editor/react';
+          <pre class="code-block" data-label="MonacoDemo.tsx"><code>import { useState } from 'react';
+import Editor, { type OnMount } from '@monaco-editor/react';
 import { PipWrapper, PipTrigger } from '@pip-it-up/react';
 
 export default function MonacoDemo() {
-  const [editor, setEditor] = useState(null);
+  const [editor, setEditor] = useState&lt;Parameters&lt;OnMount&gt;[0] | null&gt;(null);
 
   return (
     &lt;PipWrapper
@@ -1268,9 +1369,7 @@ export default function MonacoDemo() {
           defaultLanguage="javascript"
           onMount={(instance) => setEditor(instance)}
         /&gt;
-        &lt;PipTrigger&gt;
-          &lt;button&gt;Pop out code&lt;/button&gt;
-        &lt;/PipTrigger&gt;
+        &lt;PipTrigger openLabel="Pop out code" /&gt;
       &lt;/div&gt;
     &lt;/PipWrapper&gt;
   );
@@ -1290,31 +1389,35 @@ export default function MonacoDemo() {
 
           <h3>React Portals and Focus Management</h3>
           <p>
-            Using <code>mode="portal"</code> is recommended for Tiptap since React portals preserve synthetic events. 
-            However, ensure you refocus the cursor input using the <code>onPipWindowReady</code> handler:
+            <code>PipWrapper</code> uses a React portal automatically. Refresh ProseMirror’s document root when the editor moves into PiP and again when it returns.
           </p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { useEditor, EditorContent } from '@tiptap/react';
+          <pre class="code-block" data-label="TiptapDemo.tsx"><code>import { useEffect } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { PipWrapper } from '@pip-it-up/react';
+import { PipTrigger, PipWrapper, usePipContext } from '@pip-it-up/react';
 
-export default function TiptapDemo() {
+function NotesEditor() {
+  const { pipWindow } = usePipContext();
   const editor = useEditor({
     extensions: [StarterKit],
     content: '&lt;p&gt;Start writing...&lt;/p&gt;',
+    immediatelyRender: false,
   });
 
+  useEffect(() =&gt; {
+    if (!editor || editor.isDestroyed) return;
+    editor.view.updateRoot();
+  }, [editor, pipWindow]);
+
+  return &lt;EditorContent editor={editor} /&gt;;
+}
+
+export default function TiptapDemo() {
   return (
-    &lt;PipWrapper
-      onPipWindowReady={() => {
-        if (editor && !editor.isFocused) {
-          editor.commands.focus();
-        }
-      }}
-    &gt;
-      &lt;div className="tiptap-container"&gt;
-        &lt;EditorContent editor={editor} /&gt;
-      &lt;/div&gt;
+    &lt;PipWrapper&gt;
+      &lt;NotesEditor /&gt;
+      &lt;PipTrigger openLabel="Pop out editor" /&gt;
     &lt;/PipWrapper&gt;
   );
 }</code></pre>
@@ -1369,8 +1472,8 @@ export default function ClientOnlyButton() {
         summary: 'Synchronizing interactive states across browser tabs when Document PiP is unsupported.',
         content: `
           <p>
-            Browsers like Safari (macOS/iOS) and Firefox do not support the Document Picture-in-Picture API natively.
-            <code>pip-it-up</code> falls back to opening a secondary popup window via <code>window.open()</code>.
+            When Document PiP is unavailable, a single eligible video can use native video PiP. Otherwise the default <code>fallback: 'none'</code> leaves the widget inline.
+            To open a separate page, set <code>fallback: 'new-tab'</code> and provide <code>fallbackUrl</code>. Relative paths resolve against the opener’s origin. The resulting URL must use HTTP or HTTPS.
           </p>
 
           <h3>Cross-Tab State Syncing</h3>
@@ -1437,19 +1540,19 @@ useEffect(() => {
             which causes the opened PiP window to lose its styling.
           </p>
           <p>
-            <strong>Solution:</strong> Add a <code>useEffect</code> inside your editor component that detects the PiP window mounting, gets the stylesheet URL via <code>chrome.runtime.getURL('style.css')</code>, 
-            and appends it directly to the PiP document head:
+            Inside a child of <code>PipWrapper</code>, use <code>usePipContext</code> from <code>@pip-it-up/react</code> and React’s <code>useEffect</code> to load <code>content.css</code> into the active PiP document.
           </p>
 
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>useEffect(() => {
-  if (isInsidePip) {
-    const pipWin = window.documentPictureInPicture.window;
-    const link = pipWin.document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = chrome.runtime.getURL('content.css');
-    pipWin.document.head.appendChild(link);
-  }
-}, [isInsidePip]);</code></pre>
+          <pre class="code-block" data-label="Content script"><code>const { pipDocument } = usePipContext();
+
+useEffect(() =&gt; {
+  if (!pipDocument) return;
+  const link = pipDocument.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = chrome.runtime.getURL('content.css');
+  pipDocument.head.appendChild(link);
+  return () =&gt; link.remove();
+}, [pipDocument]);</code></pre>
         `
       },
       {
@@ -1483,7 +1586,6 @@ registerPipItUpWindowHandler(mainWindow.webContents, {
           <pre class="code-block font-mono text-xs p-4 mb-6"><code>import {
   attachPipItUpWindowHooks,
   handlePipItUpWindowOpen,
-  isPipItUpPopup,
 } from '@pip-it-up/core/electron';
 
 const pipElectronOpts = { backgroundColor: '#09090b', deferShow: true };
@@ -1497,7 +1599,7 @@ mainWindow.webContents.setWindowOpenHandler((details) => {
 });</code></pre>
 
           <h3>2. Renderer (<code>@pip-it-up/react</code>)</h3>
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { PipWrapper, usePipContext } from '@pip-it-up/react';
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { PipWrapper, PipTrigger } from '@pip-it-up/react';
 
 export function FloatingPanel({ children }: { children: React.ReactNode }) {
   return (
@@ -1510,6 +1612,7 @@ export function FloatingPanel({ children }: { children: React.ReactNode }) {
       className="h-full w-full"
       electron={{ dragHeader: true, dragHeaderTitle: 'Agent Chat' }}
     &gt;
+      &lt;PipTrigger openLabel="Pop out panel" /&gt;
       {children}
     &lt;/PipWrapper&gt;
   );
@@ -1517,13 +1620,181 @@ export function FloatingPanel({ children }: { children: React.ReactNode }) {
 
           <h4>Portals (Radix UI / Base UI / Floating UI)</h4>
           <p>Pass <code>portalContainer</code> from <code>usePipContext()</code> to your UI library's portal provider so popovers, dropdowns, and tooltips render inside the floating Electron window instead of the main window:</p>
-          <pre class="code-block font-mono text-xs p-4 mb-6"><code>const { portalContainer } = usePipContext();
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>import { usePipContext } from '@pip-it-up/react';
+
+// Inside a component rendered under PipWrapper:
+const { portalContainer } = usePipContext();
 
 &lt;Popover.Portal container={portalContainer}&gt;
   ...
 &lt;/Popover.Portal&gt;</code></pre>
         `
       }
+    ]
+  },
+  {
+    id: 'migration',
+    title: 'Migration Guides',
+    sections: [
+      {
+        id: 'upgrading-0-4-0',
+        title: 'Upgrading to 0.4.0',
+        keywords: ['upgrade', 'migration', '0.4.0', 'changelog', 'electron', '39633', 'fluid', 'matchOriginSize', 'fonts', 'shadow dom', 'portalContainer', 'useInheritedTheme', 'autoOpenOnWindowBlur'],
+        summary: 'What is new in 0.4.0: Electron desktop engine (#39633 workaround), macOS fullscreen panels, fluid layouts, font & Shadow DOM sync, and React portalContext.',
+        content: `
+          <p>
+            0.4.0 brings first-class <strong>Electron desktop support</strong> (working around
+            <a href="https://github.com/electron/electron/issues/39633" target="_blank" rel="noopener" class="text-[var(--color-accent-dark)] hover:underline">electron/electron#39633</a>),
+            plus real-world DOM, font, Shadow DOM, and React portal improvements discovered while stress-testing on T3 Code and tldraw.
+          </p>
+
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.4.0 @pip-it-up/react@^0.4.0</code></pre>
+
+          <h3>Highlights</h3>
+          <ul>
+            <li><strong>Electron engine (<code>@pip-it-up/core/electron</code>):</strong> With <code>transport: 'auto'</code> (default), Electron uses an always-on-top <code>about:blank</code> popup transport (<code>electron-window</code>) with a frameless drag header. On macOS, it configures <code>type: 'panel'</code>, <code>setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })</code>, and <code>setAlwaysOnTop(true, 'screen-saver')</code> so PiP floats over fullscreen Spaces. See the <a href="#electron-recipe" class="text-[var(--color-accent-dark)] hover:underline">Electron Integration</a> recipe.</li>
+            <li><strong>Fluid panel layouts:</strong> New <code>layout: 'fluid' | 'fit-content'</code>, <code>matchOriginSize</code>, and <code>maxScreenRatio</code> (default <code>0.85</code>) options keep scrollable chat, terminal, and canvas panels sized cleanly without resize jitter.</li>
+            <li><strong>Fonts, Shadow DOM &amp; pointer fidelity:</strong> Mirrors programmatic <code>document.fonts</code> (<code>FontFaceSet</code>) entries live, migrates open <code>ShadowRoot.adoptedStyleSheets</code> across realms, and preserves <code>getCoalescedEvents()</code> on bridged <code>pointermove</code> events for high-fidelity canvases like tldraw.</li>
+            <li><strong>React portal context &amp; wrapper DX:</strong> <code>usePipContext()</code> now exposes <code>pipWindow</code>, <code>pipDocument</code>, and <code>portalContainer</code> (for Radix UI / Base UI / Floating UI portals). <code>&lt;PipWrapper&gt;</code> adds <code>className</code>, <code>style</code>, <code>originClassName</code>, and <code>originStyle</code>.</li>
+            <li><strong>Universal theme awareness:</strong> <code>detectInheritedTheme()</code> in core and <code>useInheritedTheme()</code> in React keep <code>data-pip-theme="light" | "dark"</code> synced on both the origin and PiP roots.</li>
+            <li><strong>Auto-PiP on window blur:</strong> <code>useAutoPip</code> now accepts <code>autoOpenOnWindowBlur</code>.</li>
+          </ul>
+
+          <h3>Behaviour change in Electron</h3>
+          <div class="alert alert-info">
+            With no <code>transport</code> set (or <code>transport: 'auto'</code>), <code>createPip()</code> now detects Electron and opens via <code>electron-window</code> instead of Electron's blank Document PiP window. Set <code>transport: 'document-pip'</code> to keep the previous behaviour.
+          </div>
+        `
+      },
+      {
+        id: 'upgrading-0-3-0',
+        title: 'Upgrading to 0.3.0',
+        keywords: ['upgrade', 'migration', 'breaking changes', '0.3.0', 'changelog', 'behaviour change', 'open rejects', 'catch', 'errors', 'abort', 'isSupported', 'e2e'],
+        summary: 'What changed between 0.2.x and 0.3.0: open() now rejects on failure, and several quieter behaviour changes.',
+        content: `
+          <p>
+            0.3.0 comes out of a real-browser end-to-end suite (Chrome, Firefox, WebKit, real Safari and
+            Next.js SSR). It fixes a long list of bugs the suite found, and a few of those fixes change behaviour.
+            The biggest one: <strong><code>open()</code> now rejects when it fails.</strong>
+          </p>
+
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.3.0 @pip-it-up/react@^0.3.0</code></pre>
+
+          <h3>Do this first</h3>
+          <div class="alert alert-warning">
+            <strong>Add a <code>.catch()</code> to any <code>open()</code> or <code>toggle()</code> you call without awaiting.</strong>
+            <code>onError</code> is still called first, but the promise used to resolve whenever <code>onError</code>
+            was set, so <code>createAutoPip</code> and <code>useAutoPip</code> reported blocked attempts as successes.
+            <code>&lt;PipTrigger&gt;</code> already handles this for you.
+          </div>
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>button.addEventListener('click', () => {
+  pip.open().catch((err) => {
+    if (err.name === 'AbortError') return; // you cancelled it
+    console.error(err.code ?? err.name, err);
+  });
+});</code></pre>
+          <p>
+            <code>useVideoPip</code> follows the same rule: <code>enter()</code> and <code>leave()</code> reject when the
+            browser refuses (for example <code>NotAllowedError</code> without a recent gesture), and <code>enter()</code>
+            rejects when no <code>&lt;video&gt;</code> is attached. <code>toggle()</code> still never rejects.
+          </p>
+
+          <h3>More failures now reject</h3>
+          <ul>
+            <li>The automatic video fallback is refused by the browser (Safari <code>NotAllowedError</code>) and <code>fallback</code> is <code>'none'</code>.</li>
+            <li>A custom <code>fallback</code> function throws.</li>
+            <li><code>fallback: 'new-tab'</code> has no usable <code>fallbackUrl</code> (<code>ERR_INVALID_FALLBACK</code>).</li>
+            <li>The window is already closed when it arrives (<code>ERR_WINDOW_CLOSED</code>).</li>
+          </ul>
+
+          <h3>Cancelling an open</h3>
+          <p>
+            Calling <code>close()</code> or <code>destroy()</code> while <code>open()</code> is still pending now cancels it.
+            A late window is closed and <code>open()</code> rejects with an <code>AbortError</code>
+            (<code>ERR_OPEN_ABORTED</code>); <code>onError</code> is not called. Previously the window opened anyway.
+            A controlled <code>&lt;PipWrapper open={false}&gt;</code> set mid-open cancels it too.
+          </p>
+
+          <h3>Other behaviour changes</h3>
+          <ul>
+            <li><strong><code>state.isSupported</code></strong> now means "<code>open()</code> will do something for this instance": Document PiP, the automatic single-<code>&lt;video&gt;</code> fallback, or a usable <code>fallback</code>. <code>&lt;PipTrigger&gt;</code> uses it, so <code>renderUnsupported</code> finally shows in Safari-style browsers. <code>useIsPipSupported()</code> is unchanged.</li>
+            <li><strong><code>&lt;PipTrigger&gt;</code></strong> with no <code>&lt;PipWrapper&gt;</code> around it and no <code>pipId</code> renders nothing (or <code>renderUnsupported</code>) instead of a dead button.</li>
+            <li><strong><code>&lt;PipWrapper&gt;</code></strong> accepts no <code>mode</code> prop (it always portals). Without <code>width</code>/<code>height</code> it sizes the window to your content's own element instead of its full-width wrapper, and a custom <code>fallback</code> function receives that element as <code>contentEl</code>.</li>
+            <li><strong><code>fixedSize</code></strong> keeps the size lock on the PiP document but no longer tries to <code>resizeTo()</code> the window, which browsers only allow with a user gesture.</li>
+            <li>If something throws after the window opened (<code>onOpen</code>, style sync), the window is now closed and teardown hooks run. A throwing <code>onError</code> no longer replaces the original error.</li>
+            <li>In development builds, <code>ERR_UNKNOWN_ID</code> now throws and <code>ERR_DUPLICATE_ANCHOR</code> plus anchor style warnings appear. These diagnostics were silently off before.</li>
+          </ul>
+
+          <h3>Fixes you get for free</h3>
+          <ul>
+            <li>Move mode returns content to the <code>originEl</code> passed to <code>open()</code>, restores the inline width/height it overwrote, and restores focus, selection and scroll after the content is back.</li>
+            <li><code>usePip()</code> now bridges React event handlers (<code>onClick</code>, <code>onChange</code>…) inside moved content, and survives React Strict Mode.</li>
+            <li><code>useAutoPip</code> honours its <code>signal</code> option.</li>
+            <li><code>&lt;PipWrapper reserveSpace={false}&gt;</code> no longer reserves space.</li>
+            <li><code>&lt;PipProvider&gt;</code>: the <code>frozen</code> activity level works, route changes park the hosted subtree so iframes don't reload, and Next.js anchors dock after hydration.</li>
+            <li>The automatic video fallback fires <code>onOpen</code> once per open (Safari used to report it twice).</li>
+          </ul>
+
+          <p>See <a href="#errors-reference" class="text-[var(--color-accent-dark)] hover:underline">Errors &amp; Rejections</a> for the full list of error codes.</p>
+        `
+      },
+      {
+        id: 'upgrading',
+        title: 'Upgrading to 0.2.0',
+        keywords: ['upgrade', 'migration', 'breaking changes', '0.2.0', 'changelog', 'behaviour change'],
+        summary: 'What changed between 0.1.x and 0.2.0, and the two behaviours that can bite on upgrade.',
+        content: `
+          <p>
+            0.2.0 is additive for most codebases — existing <code>createPip</code> and
+            <code>&lt;PipWrapper&gt;</code> usage keeps working. Two behaviour changes are worth checking
+            before you upgrade.
+          </p>
+
+          <pre class="code-block font-mono text-xs p-4 mb-6"><code>npm i @pip-it-up/core@^0.2.0 @pip-it-up/react@^0.2.0</code></pre>
+
+          <h3>Behaviour changes</h3>
+          <div class="alert alert-warning">
+            <strong>1. The origin element now generates a layout box.</strong>
+            <code>&lt;PipWrapper&gt;</code>'s origin is <code>position: relative</code> instead of
+            <code>display: contents</code>. This is what makes size reservation and placeholder positioning
+            possible. If your layout assumed the wrapper was invisible to flex or grid, add compensating
+            styles.
+          </div>
+          <div class="alert alert-warning">
+            <strong>2. <code>undefined</code> no longer wipes an element slot.</strong>
+            <code>setDefaultElements({ contentEl: undefined })</code> is now a no-op. Use <a href="#element-registration">registration handles</a> and call <code>release()</code> to clear owned slots. <code>updateOptions()</code> follows the same rule, so partial
+            updates are safe.
+          </div>
+
+          <h3>New in core</h3>
+          <ul>
+            <li><code>createAutoPip</code> and <code>registerEnterPipAction</code> — automatic PiP on tab switch.</li>
+            <li><code>registerElements</code>, <code>getDefaultElements</code>, <code>subscribeElements</code> — tri-state slots with compare-and-clear handles.</li>
+            <li><code>registerTeardown</code> — synchronous hooks that run before the PiP window dies.</li>
+            <li><code>destroy()</code> is terminal, exposing <code>instance.signal</code> and <code>instance.destroyed</code>.</li>
+            <li><code>unregisterPip(id, instance)</code> is compare-and-delete.</li>
+          </ul>
+
+          <h3>New in react</h3>
+          <ul>
+            <li><code>&lt;PipProvider&gt;</code> and <code>&lt;PipAnchor&gt;</code> — route-persistent PiP.</li>
+            <li><code>useAutoPip</code> — automatic PiP as a hook.</li>
+            <li><code>useDormancy</code>, <code>useActiveEffect</code>, <code>useRevealEffect</code>, <code>useAdaptiveInterval</code>.</li>
+            <li><code>&lt;PipWrapper&gt;</code> no longer remounts its subtree on open or close.</li>
+          </ul>
+
+          <h3>Removed</h3>
+          <ul>
+            <li>The internal <code>PipPortal</code> component. It was never exported, so this affects nobody importing from the package entry point.</li>
+          </ul>
+
+          <div class="alert alert-info">
+            <strong>Security fixes included.</strong> <code>fallbackUrl</code> now navigates to the parsed,
+            validated URL rather than the raw input, closing a <code>&lt;base href&gt;</code> resolution
+            differential. Bridged pointer events carry a non-enumerable <code>pipItUpBridged</code> marker.
+          </div>
+        `
+      },
     ]
   }
 ];

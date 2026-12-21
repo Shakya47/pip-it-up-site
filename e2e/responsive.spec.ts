@@ -11,11 +11,15 @@ const VIEWPORTS = [
 const PAGES = [
   '/',
   '/docs',
+  '/docs#quickstart',
   '/docs#upgrading-0-3-0',
   '/docs#create-pip-options',
   '/docs#route-persistent',
   '/docs#core-security',
   '/docs#react-errors',
+  '/docs#native-video-pip',
+  '/docs#errors-reference',
+  '/docs#core-gotchas',
 ];
 
 for (const vp of VIEWPORTS) {
@@ -26,11 +30,14 @@ for (const vp of VIEWPORTS) {
       test(`${path} fits the viewport`, async ({ page }) => {
         await page.goto(path);
         await page.waitForTimeout(600);
-        const scrollX = await page.evaluate(() => {
-          window.scrollTo(300, 0);
-          return window.scrollX;
-        });
-        expect(scrollX, 'page scrolls sideways').toBe(0);
+        if (path.startsWith('/docs')) {
+          const overflow = await page.evaluate(() =>
+            [document.documentElement, ...document.querySelectorAll('.docs-content, .table-scroll, dt, td')]
+              .filter((element) => element.scrollWidth > element.clientWidth + 1)
+              .map((element) => element.tagName)
+          );
+          expect(overflow).toEqual([]);
+        }
 
         // Layout widths (offsetWidth ignores the decorative rotate transforms that inflate bounding boxes).
         const wide = await page.evaluate((w) => {
@@ -86,7 +93,7 @@ for (const vp of VIEWPORTS) {
         const m = (await main.boundingBox())!;
         expect(m.y, 'content starts near the top').toBeLessThan(vp.height * 0.5);
       }
-      const toc = page.getByText('On This Page');
+      const toc = page.locator('nav[aria-label="On this page"]');
       if (vp.width >= 1024) await expect(toc).toBeVisible();
       else await expect(toc).toBeHidden();
     });
@@ -101,6 +108,13 @@ for (const vp of VIEWPORTS) {
       await picker.click();
       const aside = page.locator('aside#docs-sidebar');
       await expect(aside).toBeVisible();
+      const close = aside.getByRole('button', { name: 'Close menu' });
+      await expect(close).toBeFocused();
+      await expect(page.locator('main')).toHaveAttribute('inert', '');
+      await page.keyboard.press('Shift+Tab');
+      await expect(aside.getByRole('link').last()).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
       await page.getByPlaceholder('Search docs...').fill('ERR_OPEN_ABORTED');
       await aside.getByRole('button', { name: /Errors & Rejections/ }).first().click();
       await expect(aside).toBeHidden();
@@ -115,19 +129,46 @@ for (const vp of VIEWPORTS) {
     test('docs reading controls fit a phone', async ({ page }) => {
       test.skip(vp.width >= 768, 'phone only');
       await page.goto('/docs#quickstart');
-      const copy = page.locator('pre.code-block button[data-copy]').first();
+      const copy = page.getByRole('button', { name: 'Copy code' }).first();
       await expect(copy).toBeVisible(); // visible without hover on touch widths
-      await expect(page.getByText(/On this page \(/)).toBeVisible();
+      await page.locator('details summary').click();
+      await page.locator('details').getByRole('link', { name: 'Vanilla JavaScript' }).click();
+      await expect(page.locator('details')).not.toHaveAttribute('open', '');
+      const heading = page.getByRole('heading', { name: 'Vanilla JavaScript' });
+      await expect(heading).toBeInViewport();
+      const header = (await page.locator('header.fixed').boundingBox())!;
+      const picker = (await page.locator('[aria-controls="docs-sidebar"]').boundingBox())!;
+      expect(picker.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(picker.y + picker.height);
     });
 
     test('docs tables stay inside the content column', async ({ page }) => {
       await page.goto('/docs#create-pip-options');
       await page.locator('.docs-content .table-scroll').first().waitFor();
+      const reference = page.locator('.docs-reference').first();
+      await expect(reference).toContainText('pip-instance-N');
+      const splitNames = await page.locator('.docs-reference dt code').evaluateAll((names) =>
+        names.filter((name) => name.getClientRects().length > 1).map((name) => name.textContent)
+      );
+      expect(splitNames).toEqual([]);
       const { tableW, mainW } = await page.evaluate(() => ({
         tableW: document.querySelector<HTMLElement>('.docs-content .table-scroll')!.offsetWidth,
         mainW: document.querySelector<HTMLElement>('.docs-content')!.offsetWidth,
       }));
       expect(tableW).toBeLessThanOrEqual(mainW + 1);
+      if (vp.width < 768) {
+        for (const hash of ['errors-reference', 'native-video-pip']) {
+          await page.goto('/docs#' + hash);
+          const table = page.getByRole('table').first();
+          const headers = await table.getByRole('columnheader').allTextContents();
+          const cells = table.locator('tbody tr').first().getByRole('cell');
+          await expect(cells).toHaveCount(hash === 'errors-reference' ? 4 : 3);
+          for (const [index, label] of headers.entries()) {
+            await expect(cells.nth(index)).toHaveAttribute('data-label', label);
+            await expect(cells.nth(index)).toHaveCSS('display', 'block');
+          }
+        }
+      }
     });
 
     test('feature grid does not overflow its container', async ({ page }) => {

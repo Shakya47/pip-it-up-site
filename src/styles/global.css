@@ -71,9 +71,6 @@
   --shadow-ink-strong: rgba(46, 48, 53, 0.12);
 
   --token-number: #8b5cf6;
-  --alert-note-bg: #fde047;
-  --alert-warn-bg: #f87171;
-  --alert-badge-ink: #22252a;
 }
 
 /* ─── Base Styles ─── */
@@ -422,177 +419,325 @@ body {
 .token-number { color: var(--token-number); }
 .token-plain { color: var(--color-text); }
 
-/* ─── Docs Content Markup Styles ─── */
+/* Documentation uses the site's reading font and reserves monospace for code. */
+.docs-layout {
+  font-family: var(--font-sans);
+}
+
+.docs-layout :focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 2px;
+}
+
+.docs-content {
+  container-type: inline-size;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.docs-content h2,
 .docs-content h3 {
-  font-size: 1.65rem;
-  font-weight: bold;
-  font-family: var(--font-handwritten);
-  margin-top: 2rem;
-  margin-bottom: 0.75rem;
   color: var(--color-text);
+  font-weight: 650;
+  line-height: 1.3;
+  scroll-margin-top: 9.5rem;
 }
 
-.docs-content h4 {
-  font-size: 1.25rem;
-  font-weight: bold;
-  font-family: var(--font-handwritten);
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-  color: var(--color-text);
+.docs-content h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
 }
 
-.docs-content p {
-  margin-bottom: 1rem;
-  color: var(--color-text-muted);
-  font-family: var(--font-typewriter);
-  font-size: 0.9rem;
-  line-height: 1.7;
+.docs-content h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.125rem;
 }
 
-.docs-content ul {
-  margin-bottom: 1.25rem;
-  padding-left: 1.5rem;
-  color: var(--color-text-muted);
-  font-family: var(--font-typewriter);
-  font-size: 0.9rem;
-  list-style-type: disc;
+.docs-content > :first-child {
+  margin-top: 0;
 }
 
+.docs-content p,
+.docs-content ul,
 .docs-content ol {
-  margin-bottom: 1.25rem;
-  padding-left: 1.5rem;
-  color: var(--color-text-muted);
-  font-family: var(--font-typewriter);
-  font-size: 0.9rem;
-  list-style-type: decimal;
+  margin-bottom: 1rem;
 }
 
-.docs-content li {
-  margin-bottom: 0.5rem;
+.docs-content ul,
+.docs-content ol {
+  padding-inline-start: 1.4rem;
+}
+
+.docs-content ul { list-style: disc; }
+.docs-content ol { list-style: decimal; }
+
+.docs-content li + li {
+  margin-top: 0.35rem;
+}
+
+.docs-content strong {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.docs-content a {
+  color: var(--color-accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .docs-content code {
-  background: var(--color-bg-elevated);
-  padding: 0.125rem 0.25rem;
-  border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.875em;
   color: var(--color-text);
+}
+
+.docs-content :not(pre) > code {
+  padding: 0.1em 0.25em;
   border: 1px solid var(--color-border-subtle);
+  border-radius: 4px;
+  background: var(--color-bg-elevated);
+}
+
+.docs-snippet,
+.docs-content .table-scroll {
+  margin: 1.25rem 0 1.5rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.6rem;
+  background: var(--color-bg-code);
+}
+
+.docs-snippet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--color-bg-elevated);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.docs-snippet-bar button {
+  min-height: 2.25rem;
+  min-width: 6rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.35rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.docs-snippet-bar button:hover,
+.docs-pagination:hover {
+  background: var(--color-bg);
 }
 
 .docs-content pre {
-  background: var(--color-bg-code);
-  border: 2px solid var(--color-border);
-  padding: 1rem;
-  margin: 1.5rem 0;
   overflow-x: auto;
-  max-width: 100%;
-  box-shadow: 2px 2px 0px var(--color-border);
-  border-radius: 2px;
+  overflow-wrap: normal;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 0 0 0.6rem 0.6rem;
+  tab-size: 2;
+  line-height: 1.65;
 }
 
 .docs-content pre code {
-  background: transparent;
+  font-size: 0.875rem;
+}
+
+.docs-reference > div {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.docs-reference dt {
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.docs-reference dt code,
+.docs-reference .docs-meta code {
   padding: 0;
-  border: none;
-  font-size: 0.85rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.95em;
+}
+
+.docs-reference dt code {
+  color: var(--color-accent-dark);
+}
+
+.docs-reference .docs-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text-dim);
+}
+
+.docs-meta span {
+  min-width: 0;
+}
+
+.docs-content .table-scroll {
+  position: relative;
+  overflow-x: auto;
+  background: var(--paper-white);
 }
 
 .docs-content table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1.5rem 0;
-  border: 2px solid var(--color-border);
-  font-family: var(--font-typewriter);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: normal;
 }
 
-/* Wide tables scroll inside their own box instead of being cut off or widening the page. */
-.docs-content .table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-  margin: 1.5rem 0;
-}
-
-.docs-content .table-scroll table {
-  margin: 0;
-  /* Below this the description column gets squeezed into a tall sliver; scroll instead. */
-  min-width: 40rem;
-}
-
-.docs-content .table-scroll td:last-child {
-  min-width: 15rem;
-}
-
-.docs-content th, .docs-content td {
-  padding: 0.75rem 1rem;
+.docs-content th,
+.docs-content td {
+  padding: 0.75rem;
+  vertical-align: top;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .docs-content th {
-  font-weight: bold;
-  background: var(--color-bg-elevated);
   color: var(--color-text);
   text-align: left;
-  border-bottom: 2px solid var(--color-border);
-}
-
-.docs-content td {
-  color: var(--color-text-muted);
-}
-
-.docs-content tr:hover td {
   background: var(--color-bg-elevated);
+}
+
+.docs-content tr:last-child td { border-bottom: 0; }
+
+@container (width < 42rem) {
+  .docs-content table, .docs-content tbody, .docs-content tr, .docs-content td {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .docs-content thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .docs-content tr {
+    padding: 0.75rem;
+  }
+
+  .docs-content tr + tr {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .docs-content td {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .docs-content td:first-child { font-weight: 650; }
+
+  .docs-content td:not(:first-child)::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--color-text-dim);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
 }
 
 .docs-content .alert {
-  padding: 1.25rem 1.25rem 1rem 1.25rem;
-  margin: 1.75rem 0;
-  border: 2px solid var(--color-border);
+  padding: 0.85rem 1rem;
+  margin: 1.5rem 0;
+  border: 1px solid var(--color-border-subtle);
+  border-inline-start: 3px solid var(--note-blue-line);
+  border-radius: 0.5rem;
   background: var(--color-bg-elevated);
-  font-family: var(--font-typewriter);
-  font-size: 0.875rem;
-  line-height: 1.6;
+}
+
+.docs-content .alert-warning { border-inline-start-color: var(--color-warning); }
+.docs-content .alert > :last-child { margin-bottom: 0; }
+
+.docs-flow {
+  margin: 1.25rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.6rem;
+  background: var(--color-bg-elevated);
+}
+
+.docs-flow figcaption {
+  margin-bottom: 0.55rem;
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.docs-content .docs-flow ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.docs-flow li {
   position: relative;
-  border-radius: 2px;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.4rem;
+  background: var(--paper-white);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
-.docs-content .alert-info {
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-.docs-content .alert-info::before {
-  content: '★ NOTE';
+.docs-content .docs-flow li + li { margin: 0; }
+.docs-flow li:not(:last-child)::after {
+  content: '→' / '';
   position: absolute;
-  top: -12px;
-  left: 12px;
-  background: var(--alert-note-bg);
-  border: 2px solid var(--color-border);
-  color: var(--alert-badge-ink);
-  font-family: var(--font-handwritten);
-  font-size: 0.75rem;
-  font-weight: bold;
-  padding: 0px 6px;
+  inset-inline-end: -1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
-.docs-content .alert-warning {
-  border-color: var(--color-border);
-  color: var(--color-text);
+.docs-pagination {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.5rem;
+  text-align: start;
+  font-weight: 600;
+  cursor: pointer;
 }
-.docs-content .alert-warning::before {
-  content: '⚠ WARNING';
-  position: absolute;
-  top: -12px;
-  left: 12px;
-  background: var(--alert-warn-bg);
-  border: 2px solid var(--color-border);
-  color: var(--alert-badge-ink);
-  font-family: var(--font-handwritten);
-  font-size: 0.75rem;
-  font-weight: bold;
-  padding: 0px 6px;
+
+.docs-pagination span {
+  display: block;
+  color: var(--color-text-dim);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
+
+@container (width < 18rem) {
+  .docs-reference dt code { font-size: 0.875rem; }
+}
+
+@container (width < 34rem) {
+  .docs-content .docs-flow ol {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .docs-flow li:not(:last-child)::after { display: none; }
+  .docs-snippet-bar button { min-height: 2.75rem; }
+}
+
 
 
 
@@ -672,9 +817,6 @@ html.dark {
   --shadow-ink-strong: rgba(0, 0, 0, 0.65);
 
   --token-number: #c4b5fd;
-  --alert-note-bg: #fde047;
-  --alert-warn-bg: #fb7185;
-  --alert-badge-ink: #22252a;
 
   color-scheme: dark;
 }
@@ -724,9 +866,6 @@ html.dark {
     --shadow-ink: rgba(0, 0, 0, 0.5);
     --shadow-ink-strong: rgba(0, 0, 0, 0.65);
     --token-number: #c4b5fd;
-    --alert-note-bg: #fde047;
-    --alert-warn-bg: #fb7185;
-    --alert-badge-ink: #22252a;
     --color-on-accent: #22252a;
     color-scheme: dark;
   }
