@@ -13,11 +13,11 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe('landing page', () => {
-  test('renders every section with the 0.4.0 content and a clean console', async ({ page }) => {
+  test('renders every section with the 0.4.1 content and a clean console', async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto('/');
     await expect(page).toHaveTitle(/pip-it-up/);
-    await expect(page.locator('header.fixed')).toContainText('v0.4.0');
+    await expect(page.locator('header.fixed')).toContainText('v0.4.1');
 
     for (const id of ['hero', 'features', 'browser-support', 'comparison', 'roadmap']) {
       await expect(page.locator(`section#${id}`), id).toBeAttached();
@@ -77,7 +77,7 @@ test.describe('docs', () => {
     }
     const buttons = nav.getByRole('button');
     const count = await buttons.count();
-    expect(count).toBeGreaterThanOrEqual(26);
+    expect(count).toBeGreaterThanOrEqual(25);
 
     for (let i = 0; i < count; i++) {
       const btn = buttons.nth(i);
@@ -89,11 +89,9 @@ test.describe('docs', () => {
     expect(errors).toEqual([]);
   });
 
-  test('new 0.3.0 and 0.4.0 sections exist and deep-link by hash', async ({ page }) => {
+  test('reference sections exist and deep-link by hash', async ({ page }) => {
     for (const [hash, text] of [
-      ['upgrading-0-4-0', 'electron/electron#39633'],
       ['electron-recipe', 'registerPipItUpWindowHandler'],
-      ['upgrading-0-3-0', 'open() now rejects'],
       ['errors-reference', 'ERR_OPEN_ABORTED'],
       ['native-video-pip', 'webkitSetPresentationMode'],
       ['core-gotchas', 'Cross-origin iframes'],
@@ -108,11 +106,6 @@ test.describe('docs', () => {
     }
   });
 
-  test('old #upgrading link still resolves', async ({ page }) => {
-    await page.goto('/docs#upgrading');
-    await expect(page.locator('body')).toContainText('Upgrading to 0.2.0');
-  });
-
   test('search finds new content and shows results', async ({ page }) => {
     await page.goto('/docs');
     await page.getByPlaceholder('Search docs...').fill('ERR_OPEN_ABORTED');
@@ -122,18 +115,16 @@ test.describe('docs', () => {
   });
 
   test('internal doc links point at real sections', async ({ page }) => {
-    await page.goto('/docs#upgrading-0-3-0');
+    await page.goto('/docs#react-errors');
     await page.locator('a[href="#errors-reference"]').first().click();
     await expect(page.locator('body')).toContainText('PipOpenErrorCode');
   });
 
-  test('quickstart leads to settings and upgrades live under migration guides', async ({ page }) => {
+  test('quickstart leads to settings', async ({ page }) => {
     await page.goto('/docs#quickstart');
     const next = page.getByRole('navigation', { name: 'Read next' });
     await next.getByRole('button', { name: /Next.*createPip Settings/ }).click();
     await expect(page.locator('main h1')).toHaveText('createPip Settings');
-    const migrations = page.locator('aside nav > div').filter({ hasText: 'Migration Guides' });
-    await expect(migrations.getByRole('button')).toHaveCount(3);
   });
 
   test('all article links resolve and stale slugs start at the section top', async ({ page }) => {
@@ -194,7 +185,6 @@ test.describe('docs', () => {
     const full = await (await request.get('/llms-full.txt')).text();
     expect(full).toContain('<PipTrigger');
     expect(full).toContain('pip-instance-N');
-    expect(full).toContain('## Migration Guides');
     expect(full).not.toMatch(/class="text-|&lt;|&gt;|&amp;|<td>|<dd>/);
     expect(full).toContain('#### Vanilla JavaScript');
   });
