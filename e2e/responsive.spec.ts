@@ -12,7 +12,6 @@ const PAGES = [
   '/',
   '/docs',
   '/docs#quickstart',
-  '/docs#upgrading-0-3-0',
   '/docs#create-pip-options',
   '/docs#route-persistent',
   '/docs#core-security',

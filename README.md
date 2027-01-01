@@ -13,7 +13,7 @@ Pop any UI component — editors, dashboards, video players, chat widgets — in
 - **React Events Inside PiP** — `usePip()` bridges `onClick`, `onChange` and friends in moved content, and survives Strict Mode.
 - **Safer Route Changes** — `<PipProvider>` parks hosted content before its anchor goes away (iframes don't reload), supports the `frozen` level, and docks correctly after Next.js hydration.
 
-> Upgrading from 0.2.x? `open()` now rejects — see [Upgrading to 0.3.0](https://pip-it-up.vercel.app/docs#upgrading-0-3-0).
+> Upgrading from 0.2.x? `open()` now rejects on failure, so add a `catch`.
 
 ### Also in 0.2.0
 
